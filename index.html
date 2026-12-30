@@ -141,11 +141,11 @@ function draw(look,uid){
  /* shirt */
  g+=G('M122 98L135 92H165L178 98L181 272H119Z',fill('shirt'))+seam('M150 110V272',.2);
  for(let y=130;y<270;y+=30)g+=`<circle cx="150" cy="${y}" r="1.6" fill="#888"/>`;
+ g+='</g><g data-k="tie">';
+ if(on.includes('tie')){const f=fill('tie'),len=262;g+=P(`M145 111L142 ${len-16}L150 ${len}L158 ${len-16}L155 111Z`,f)+P('M143 101H157L154 114H146Z',f)}
  g+='</g><g data-k="waistcoat">';
  if(three){const f=fill('waistcoat');g+=G('M122 104L134 98L150 200L166 98L178 104L190 160L188 276L164 300L150 286L136 300L112 276L110 160Z',f);
   for(let y=210;y<=278;y+=17)g+=`<circle cx="150" cy="${y}" r="2.6" fill="#141414" stroke="#999" stroke-width=".6"/>`}
- g+='</g><g data-k="tie">';
- if(on.includes('tie')){const f=fill('tie'),len=three?196:262;g+=P(`M145 111L142 ${len-16}L150 ${len}L158 ${len-16}L155 111Z`,f)+P('M143 101H157L154 114H146Z',f)}
  g+='</g><g data-k="shirt">';
  for(const s of[1,-1])g+=P(`M${pt(s,14,90)}L${pt(s,1,101)}L${pt(s,13,117)}L${pt(s,19,97)}Z`,fill('shirt'));
  g+='</g><g data-k="bowtie">';

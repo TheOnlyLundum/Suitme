@@ -141,29 +141,31 @@ function draw(look,uid){
  const J=(s,str)=>str.replace(/(-?[\d.]+),(-?[\d.]+)/g,(m,d,y)=>{d=+d;y=+y;const o=ease((d-30)/40);d+=extra(y)*o;if(y<175)y+=H.lift*o;else if(y>400)y=400+(y-400)*H.len;return `${+X(s,d).toFixed(1)} ${+y.toFixed(1)}`});
  /* trouser legs are widened or narrowed around their own centre line */
  const leg=str=>str.replace(/(-?[\d.]+),(-?[\d.]+)/g,(m,x,y)=>{x=+x;y=+y;const d=Math.abs(x-200),c=36+13*ease((y-460)/370),k=1+(H.leg-1)*ease((y-440)/340);return `${d<3?x:+(200+Math.sign(x-200)*(c+(d-c)*k)).toFixed(1)},${y}`});
- let g=`<ellipse cx="200" cy="868" rx="120" ry="11" fill="#000" opacity=".14" filter="url(#${uid}b)"/>`;
+ let g=`<ellipse cx="200" cy="865" rx="118" ry="11" fill="#000" opacity=".08" filter="url(#${uid}b)"/>`;
 
  /* dress-form neck and knob */
  g+=piece('M184 74Q200 68 216 74L219 130H181Z','#d9b48f',sh('M186 74L184 130',10,.35)+hi('M208 76V125',7,.35));
  g+='<ellipse cx="200" cy="74" rx="17" ry="5" fill="#3b2a1e"/><rect x="196" y="55" width="8" height="17" fill="#3b2a1e"/><circle cx="200" cy="48" r="13" fill="#2b1e16"/><circle cx="195.500" cy="43.500" r="3.500" fill="#fff" opacity=".4"/>';
 
- /* shoes: seen from the front and a little above, toes turned slightly out; x<0 is the inner side */
+ /* shoes in three-quarter view: heel behind on the inner side, toe forward and outward, sole on the floor (drawn for the right-hand foot, mirrored for the left) */
  g+='<g data-k="shoes">';
  for(const s of[1,-1]){
-  const d='M-15,0L15,0C15,14 18,25 21,37C24,50 17,63 6,69Q2,72 -3,69C-13,65 -19,57 -19,46C-19,32 -15,16 -15,0Z';
-  g+=`<g transform="translate(${200+s*49} 800) rotate(${-15*s}) scale(${s} 1.1)">`;
-  g+=`<ellipse cx="2" cy="65" rx="21" ry="7" fill="#000" opacity=".4" filter="url(#${uid}s)"/>`;
-  /* heel: only a thin upright face shows behind the inner side */
-  g+='<path d="M-17,36L-21.500,38L-21,52L-16,54Z" fill="#140e0c"/>';
-  let i=sh('M-19,20C-22,44 -14,62 2,70',11,.5)+sh('M19,20C24,44 18,60 8,68',8,.3)+sh('M-14,19L14,19',12,.55)
-   +hi('M-3,58Q4,62 10,58',7,.4)+hi('M11,30Q17,40 16,48',5,.22)
-   +'<path d="M-4,8L4,8L3.500,38Q0,40 -3.500,38Z" fill="#000" opacity=".3"/>'
-   +line('M-10,10C-11,27 -8,37 -4,42M10,10C11,27 8,37 4,42',.8,1.2)+hi('M-11.500,12C-12,27 -9,36 -6,41',1.200,.3)
-   +line('M-18.500,47Q1,41 21,46',.7,1.1);
-  for(const y of[24,30,36])i+=line(`M-6,${y}Q0,${y+2} 6,${y}`,.9,1.8)+hi(`M-5,${y-1}Q0,${y+1} 5,${y-1}`,1,.4);
-  g+=piece(d,paint('shoes'),i,.9);
-  /* sole edge and welt around the toe */
-  g+='<path d="M-19,46C-19,57 -14,66 -3,69Q2,71 6,69C17,63 24,50 21,37" fill="none" stroke="#140e0c" stroke-width="2.600" stroke-linecap="round"/></g>';
+  const upper='M-17,810C-20,824 -24,840 -21,852L-5,857C5,857 13,861 26,864.5C38,867 50,866 52,859C53,851 45,846 36,841.5C27,837.5 22,831 17,822L15,810Z';
+  const sole='M-5,857C5,857 13,861 26,865C38,868 50,867 52,860';
+  g+=`<g transform="translate(${200+s*49} 0) scale(${s} 1)">`;
+  /* shadow only where leather meets the floor */
+  g+=`<path d="M-20,860L-6,864M14,862.4Q34,870.6 50,862" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="6" stroke-linecap="round" filter="url(#${uid}s)"/>`;
+  g+='<path d="M-21,851L-5,856L-6,863L-19.500,859Z" fill="#17100d" stroke="#0d0908" stroke-width="1" stroke-linejoin="round"/>';
+  let i=sh('M-22,836C-18,850 0,849 12,856.8Q30,869.3 52,860',9,.45)+sh('M-18,818L16,822',12,.5)
+   +hi('M38,850Q47,853 48,858',5,.5)+hi('M-12,832Q-4,843.8 14,847.4',6,.2)+hi('M20,837.2Q27,842.9 34,845.6',4,.22)
+   +line('M-4,815C-5,832 4,843.3 17,847.8',.75,1.1)+line('M-22,838Q-13,839 -10,851',.6,1)
+   +line('M32,864C28,857.7 31,847.1 40,843',.8,1.1)
+   +'<path d="M2,812L15,812L20,827.2Q27,834.9 27,839.9Q18,837.6 9,829.3Z" fill="#000" opacity=".28"/>'
+   +line('M2,814C4,826.3 12,835.8 26,841.1',.7,1.1);
+  for(const[x,y]of[[5,825],[9,828.3],[14,833.4]])i+=line(`M${x},${y+3}Q${x+6},${y+1} ${x+11},${y-2}`,.9,1.7)+hi(`M${x+1},${y+2}Q${x+6},${y} ${x+10},${y-2}`,1,.4);
+  for(const[x,y]of[[30,860.3],[29,855.5],[31,850.1],[35,846.4]])i+=`<circle cx="${x}" cy="${y}" r=".8" fill="#000" opacity=".65"/>`;
+  g+=piece(upper,paint('shoes'),i,.85);
+  g+=`<path d="${sole}" fill="none" stroke="#120c0a" stroke-width="2.800" stroke-linecap="round"/></g>`;
  }
  g+='</g>';
 

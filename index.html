@@ -259,9 +259,26 @@ function draw(look,uid){
   g+=cast(w)+piece(w,f,sh('M144 170L148 300L142 380',24,.42)+sh('M256 170L252 300L258 380',24,.42)+hi('M178 200L182 350',16,.14)+line('M200 250V378',.55)+crease('M164 312Q180 322 196 320',.3)+crease('M236 312Q220 322 204 320',.3)+line('M164 342L186 338M236 342L214 338',.55,2))
    +[264,286,308,330,352].map(y=>button(200,y,3.8)).join('')+'</g>'}
 
- /* hands and shirt cuffs */
+ /* hands and shirt cuffs: relaxed, back of the hand and thumb side towards us, thumb on the inner side */
  for(const s of[1,-1]){
-  g+=piece(M(s,'M103,446L125,446Q126,460 129,473Q132,494 125,509Q120,519 116,512L117,501Q114,516 108,513Q104,510 107,496Q104,503 101,501Q99,495 103,483Q99,495 95,497Q90,497 92,489Q94,470 103,457Z'),'#d9ab86',sh(M(s,'M126,458L123,506'),9,.28)+line(M(s,'M117,501L119,482M107,496L110,481M103,483L106,473'),.35),.55);
+  const skin='#d9ab86',edge='#6f4a36';
+  const seg=(d,w,c)=>`<path d="${M(s,d)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  /* a finger is two joints that get thinner towards the tip */
+  const finger=(root,tip,w,tone=skin)=>seg(root,w+1.4,edge)+seg(tip,w*.84+1.4,edge)+seg(root,w,tone)+seg(tip,w*.84,tone);
+  const nail=(d,y,r)=>`<ellipse cx="${X(s,d)}" cy="${y}" rx="${r*.7}" ry="${r}" transform="rotate(${28*s} ${X(s,d)} ${y})" fill="#ecc9b0" stroke="${edge}" stroke-width=".5" stroke-opacity=".6"/>`;
+  g+=`<path d="${M(s,'M100,455L124,455L130,488L121,510L104,520L90,495Z')}" fill="#000" opacity=".22" filter="url(#${uid}b)" transform="translate(0 4)"/>`;
+  g+=finger('M122.500,482Q125.500,491 124,498','M124,498Q122.500,504 119,508',6.2,'#c6946f');
+  g+=finger('M117.500,483Q120,495 117.500,503','M117.500,503Q115.500,510 111.500,514',7.2,'#cd9b76');
+  g+=finger('M111,484Q112,498 109,507','M109,507Q106.500,514 102.500,518',7.8,'#d4a37e');
+  g+=finger('M105,480Q103.500,493 100,501','M100,501Q97.500,508 94,511.500',8.4);
+  /* back of the hand */
+  g+=piece(M(s,'M101,449L123,449C124,461 130,472 127,487Q126,491 121,488Q117,492 113,489Q108,491 105,486C100,479 98,464 101,449Z'),skin,
+    sh(M(s,'M126,455Q131,475 123,490'),9,.3)+hi(M(s,'M112,458L112,480'),7,.3)+line(M(s,'M112,462L111,483M118,462L118,482'),.1)+line(M(s,'M106,484Q109,481 112,485M113,486Q116,483 119,486'),.22),.5);
+  /* thumb, in front */
+  g+=finger('M103,463Q95,471 93.500,480','M93.500,480Q91,488 91.500,494',9.6)+seg('M108,458Q101,463 98,472',9,skin)
+    +line(M(s,'M108,466Q101,473 99,484'),.22)+hi(M(s,'M102,464L94,480'),3,.3)+nail(91.300,492.500,3.2)+nail(94.800,509.500,2.4)+nail(103,516,2.2);
+ }
+ for(const s of[1,-1]){
   g+='<g data-k="shirt">'+piece(M(s,'M97,434L129,432L127,453L100,455Z'),paint('shirt'),sh(M(s,'M97,435L129,433'),8,.35)+sh(M(s,'M99,438L101,454'),6,.2))+'</g>'}
 
  /* jacket */

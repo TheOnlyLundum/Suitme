@@ -113,6 +113,63 @@ function tile(id,c,t,k=1,rot=0){
  else if(t==='Paisley'){n=14;const d='M4 2c4 0 5 5 1 6-3 .5-4-3-1.5-3.5';s=L(d,.8,.9)+`<g transform="translate(7 7)">${L(d,.8,.9)}</g><circle cx="11" cy="3" r=".8" fill="${m}"/><circle cx="3" cy="11" r=".8" fill="${m}"/>`}
  return `<pattern id="${id}" width="${n}" height="${h||n}" patternUnits="userSpaceOnUse" patternTransform="rotate(${rot}) scale(${k})"><rect width="${n}" height="${h||n}" fill="${base}"/>${s}</pattern>`}
 
+/* A dress shoe as a small 3D model: side profile (heights above the floor) plus width, turned and projected.
+   u runs from heel to toe, v across the shoe, z up. Turn SHOE_YAW to point the toes more or less outward. */
+const SHOE_YAW=34,SHOE_PITCH=19;
+const TOP=[[-20,31],[-17,35],[-8,32],[2,34],[10,40],[24,29],[33,24],[44,20],[58,17],[69,14],[73,10]];
+const FEATHER=[[-20,12],[-5,11],[10,9],[30,5.5],[48,5],[60,5],[68,5.5],[73,6.5]];
+const SOLE=[[-20,1],[-5,0],[-4.9,5.5],[9,4.5],[25,0],[52,0],[63,0],[68,.8],[71,1.8],[73,3.5]];
+const WIDE=[[-20,5],[-17,9.5],[-8,12],[8,11.5],[24,14],[40,14.5],[54,12.5],[64,10.5],[70,7.5],[73,3.5]];
+const along=(t,u)=>{if(u<=t[0][0])return t[0][1];for(let i=1;i<t.length;i++)if(u<=t[i][0]){const[a,b]=t[i-1],[c,d]=t[i];return b+(d-b)*(u-a)/(c-a)}return t[t.length-1][1]};
+function shoe(base,s,uid){
+ const yaw=SHOE_YAW*Math.PI/180,pit=SHOE_PITCH*Math.PI/180,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit);
+ const world=(u,v,z)=>[(u+6)*sy+v*cy,z,(u+6)*cy-v*sy];
+ const scr=([x,z,d])=>[+(200+s*(49+x)).toFixed(2),+(853-z*cp+d*sp).toFixed(2)];
+ const depth=([x,z,d])=>d*cp+z*sp;
+ /* surface of the leather: a is 0 on the outer edge, 90 on top, 180 on the inner edge */
+ const skin=(u,a)=>{const r=a*Math.PI/180,c=Math.cos(r),w=along(WIDE,u),f=along(FEATHER,u),t=along(TOP,u);
+  return world(u,w*Math.sign(c)*Math.abs(c)**.7,f+(t-f)*Math.abs(Math.sin(r))**.75)};
+ const rgb=[1,3,5].map(i=>parseInt(base.slice(i,i+2),16));
+ const paint=(col,n,gloss)=>{const k=n[0]*s*-.45+n[1]*.68+n[2]*.58,spec=Math.max(0,n[0]*s*-.28+n[1]*.66+n[2]*.7)**22*gloss;
+  const to=k<.62?0:255,m=k<.62?Math.min(.62,(.62-k)*.75):Math.min(.3,(k-.62)*.55);
+  return 'rgb('+col.map(c=>{const v=c+(to-c)*m;return Math.round(v+(255-v)*spec)}).join(',')+')'};
+ const faces=[];
+ const face=(pts,inside,col,gloss)=>{const[A,B,C,D]=pts,e=[0,1,2].map(i=>C[i]-A[i]),g=[0,1,2].map(i=>D[i]-B[i]);
+  let n=[e[1]*g[2]-e[2]*g[1],e[2]*g[0]-e[0]*g[2],e[0]*g[1]-e[1]*g[0]];const len=Math.hypot(...n)||1,mid=[0,1,2].map(i=>(A[i]+B[i]+C[i]+D[i])/4);
+  const out=n.reduce((q,v,i)=>q+v*(mid[i]-inside[i]),0)<0?-1:1;n=n.map(v=>v*out/len);
+  if(n[1]*sp+n[2]*cp<-.12)return;
+  faces.push({z:depth(mid),d:'M'+pts.map(q=>scr(q).join(' ')).join('L')+'Z',c:paint(col,n,gloss)})};
+ const U=[...new Set([...Array(38)].map((_,i)=>-20+i*2.5).concat(-5,-4.9,73))].filter(u=>u<=73).sort((a,b)=>a-b);
+ const A=[...Array(19)].map((_,i)=>i*10);
+ for(let i=1;i<U.length;i++){const u=U[i-1],v=U[i],m=(u+v)/2,core=world(m,0,(along(FEATHER,m)+along(TOP,m))/2);
+  for(let j=1;j<A.length;j++)face([skin(u,A[j-1]),skin(v,A[j-1]),skin(v,A[j]),skin(u,A[j])],core,rgb,.28);
+  for(const side of[1,-1]){const q=(x,T)=>world(x,side*along(WIDE,x)*1.05,along(T,x));
+   face([q(u,SOLE),q(v,SOLE),q(v,FEATHER),q(u,FEATHER)],world(m,0,along(FEATHER,m)),[34,24,21],.1)}}
+ /* front of the heel block, seen under the arch, and the heel's back */
+ for(const[u,low,into]of[[-5,0,-12],[-20,1,-10]]){const w=along(WIDE,u)*1.05,top=low?along(FEATHER,u):5.5;
+  face([world(u,-w,low),world(u,w,low),world(u,w,top),world(u,-w,top)],world(into,0,4),[30,21,18],0)}
+ /* close the rounded end of the toe */
+ {const u=73,w=along(WIDE,u),hi=along(TOP,u),mid=along(FEATHER,u),lo=along(SOLE,u),in_=world(66,0,8);
+  face([world(u,-w,mid),world(u,w,mid),world(u+1,w*.5,hi),world(u+1,-w*.5,hi)],in_,rgb,.28);face([world(u,-w,lo),world(u,w,lo),world(u,w,mid),world(u,-w,mid)],in_,[34,24,21],.1)}
+ faces.sort((a,b)=>a.z-b.z);
+ const path=(pts,col,o,w)=>`<path d="M${pts.map(q=>scr(q).join(' ')).join('L')}" fill="none" stroke="${col}" stroke-opacity="${o}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+ /* seams follow the surface: points are [u, a] */
+ const seam=(pts,o=.55,w=.9,col='#000')=>{const q=[];for(let i=1;i<pts.length;i++)for(let k=0;k<=6;k++){const t=k/6;q.push(skin(pts[i-1][0]+(pts[i][0]-pts[i-1][0])*t,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*t))}return path(q,col,o,w)};
+ /* shadow where heel and forefoot meet the floor */
+ const floor=(u0,u1)=>{const q=[];for(const side of[-1,1]){const t=[];for(let k=0;k<=6;k++){const u=u0+(u1-u0)*k/6;t.push(scr(world(u,side*along(WIDE,u)*1.1,-1)))}q.push(...(side<0?t:t.reverse()))}
+  return `<path d="M${q.map(x=>x.join(' ')).join('L')}Z" fill="#000" opacity=".45" filter="url(#${uid}s)"/>`};
+ let g=floor(-21,-4)+floor(22,71);
+ g+=faces.map(f=>`<path d="${f.d}" fill="none" stroke="#0e0908" stroke-width="2" stroke-linejoin="round"/>`).join('');
+ g+=faces.map(f=>`<path d="${f.d}" fill="${f.c}" stroke="${f.c}" stroke-width=".5" stroke-linejoin="round"/>`).join('');
+ /* only draw details on the sides that face the viewer: top and the outer or inner flank */
+ g+=seam([[55,0],[52,45],[51,90],[52,135],[55,180]],.6,1);
+ for(const a of[1,0]){const m=v=>a?180-v:v;g+=seam([[2,m(78)],[9,m(50)],[20,m(32)],[35,m(27)],[39,m(52)]],a?.6:.3,.9)}
+ g+=seam([[-13,180],[-11,150],[-10,115]],.5,.9);
+ for(const u of[18,23.5,29])g+=seam([[u,62],[u+2,90],[u,118]],.9,1.7,'#140d0b')+seam([[u-.8,68],[u+1,90],[u-.8,112]],.3,.7,'#fff');
+ for(const side of[1,-1])g+=path(U.map(u=>world(u,side*along(WIDE,u)*1.07,along(FEATHER,u))),'#a5826a',side<0?.6:.2,.7);
+ return g;
+}
+
 function draw(look,uid){
  let defs=`<filter id="${uid}b" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6"/></filter><filter id="${uid}s" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.2"/></filter>`,n=0;
  const paint=(k,rot=0)=>{const {c,t}=look.w[k];if(t==='Solid')return COLORS[c];const id=uid+'p'+n++;defs+=tile(id,c,t,1.25,rot);return `url(#${id})`};
@@ -141,35 +198,16 @@ function draw(look,uid){
  const J=(s,str)=>str.replace(/(-?[\d.]+),(-?[\d.]+)/g,(m,d,y)=>{d=+d;y=+y;const o=ease((d-30)/40);d+=extra(y)*o;if(y<175)y+=H.lift*o;else if(y>400)y=400+(y-400)*H.len;return `${+X(s,d).toFixed(1)} ${+y.toFixed(1)}`});
  /* trouser legs are widened or narrowed around their own centre line */
  const leg=str=>str.replace(/(-?[\d.]+),(-?[\d.]+)/g,(m,x,y)=>{x=+x;y=+y;const d=Math.abs(x-200),c=36+13*ease((y-460)/370),k=1+(H.leg-1)*ease((y-440)/340);return `${d<3?x:+(200+Math.sign(x-200)*(c+(d-c)*k)).toFixed(1)},${y}`});
- let g=`<ellipse cx="200" cy="865" rx="118" ry="11" fill="#000" opacity=".08" filter="url(#${uid}b)"/>`;
+ let g=`<ellipse cx="200" cy="862" rx="112" ry="11" fill="#000" opacity=".08" filter="url(#${uid}b)"/>`;
 
  /* dress-form neck and knob */
  g+=piece('M184 74Q200 68 216 74L219 130H181Z','#d9b48f',sh('M186 74L184 130',10,.35)+hi('M208 76V125',7,.35));
  g+='<ellipse cx="200" cy="74" rx="17" ry="5" fill="#3b2a1e"/><rect x="196" y="55" width="8" height="17" fill="#3b2a1e"/><circle cx="200" cy="48" r="13" fill="#2b1e16"/><circle cx="195.500" cy="43.500" r="3.500" fill="#fff" opacity=".4"/>';
 
- /* low dress shoes in three-quarter view (right foot, mirrored for the left): separate heel with a small gap under the arch, thin sole curving up at a small rounded toe */
- g+='<g data-k="shoes">';
- for(const s of[1,-1]){
-  const upper='M-20,834C-23,842 -23,850 -21,857L-5,858C10,860 30,864 48,864C60,864 68,863 73,860.5C74.5,856 69,853.5 58,852C44,849.5 33,846 24,839L10,828C4,829 0,838 -8,838C-12,838 -17,833 -20,834Z';
-  const sole='M-21,857L-5,858C10,860 30,864 48,864C60,864 68,863 73,860.5C71.5,865.5 63,869.5 52,869.5L25,869.5C15,869 9,864 -4,862.5L-5,869L-20,867.5Z';
-  g+=`<g transform="translate(${200+s*49} 0) scale(${s} 1)">`;
-  /* shadow only where heel and forefoot touch the floor */
-  g+=`<path d="M-20,869L-5,870.5M24,871L55,871Q62,870 67,867" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="4" stroke-linecap="round" filter="url(#${uid}s)"/>`;
-  g+='<path d="M-13,812L13,812L12,842L-12,842Z" fill="#191a22"/><path d="M-6,815V838M1,815V838M8,815V838" stroke="#fff" stroke-opacity=".09"/>';
-  g+=`<path d="${sole}" fill="#1b1311" stroke="#0d0908" stroke-width=".9" stroke-linejoin="round"/>`;
-  g+='<path d="M-20.500,860.500L-5,861.700M-20.300,864L-5,865.300" stroke="#6b5446" stroke-opacity=".5" stroke-width=".7"/><path d="M-21,857L-17.500,857.300L-17,867.800L-20,867.500Z" fill="#090605"/>';
-  g+='<path d="M-20,858.500L-5,859.500C10,861.500 30,865.500 48,865.500C60,865.500 67,864.500 71,862.500" fill="none" stroke="#8a6a55" stroke-opacity=".55" stroke-width=".7"/>';
-  let i=sh('M-22,846C-16,860 0,856 14,861Q36,868 72,862',7,.45)+sh('M-10,836L10,830',7,.35)
-   +hi('M55,855Q65,855 71,859',3.500,.55)+hi('M-15,845Q-6,853 10,855',5,.22)+hi('M30,849Q42,853 52,855',3.500,.26)
-   +line('M-21,840C-14,843 -5,843 2,836',.65,1)+line('M-21,845Q-10,846 -9,858',.55,.9)
-   +line('M-2,839C0,849 8,853 26,854L32,846',.75,1.1)+line('M52,864C49,859 52,853 58,852',.8,1);
-  for(const[x,y]of[[3,833],[9,837],[15,841.500]])i+=line(`M${x},${y+3}Q${x+5},${y+1} ${x+9},${y-2}`,.9,1.5)+hi(`M${x+1},${y+2}Q${x+5},${y} ${x+8},${y-2}`,.9,.4);
-  g+=piece(upper,paint('shoes'),i,.85)+'</g>';
- }
- g+='</g>';
+ g+='<g data-k="shoes">'+[1,-1].map(s=>shoe(COLORS[look.w.shoes.c],s,uid)).join('')+'</g>';
 
  /* trousers */
- g+='<g data-k="trousers" transform="matrix(1 0 0 .98 0 15)">';
+ g+='<g data-k="trousers" transform="matrix(1 0 0 .988 0 12.2)">';
  const tr=leg('M138,348L262,348Q276,392 274,440L271,560L270,700L272,826Q253,838 230,830L219,700L209,560L201,462Q200,456 199,462L191,560L181,700L170,830Q147,838 128,826L130,700L129,560L126,440Q124,392 138,348Z');
  let ti=sh('M126 420L129 560L130 700L128 830',24,.45)+sh('M274 420L271 560L270 700L272 830',24,.45)+sh('M202 470L209 560L219 700L230 832',14,.26)+sh('M198 470L191 560L181 700L170 832',14,.26);
  for(const s of[1,-1])ti+=hi(M(s,'M33,470L40,600L49,800'),22,.15)+line(M(s,'M32,392L40,600L50,812'),.3,1.2)+hi(M(s,'M34.500,420L42.500,600L52,808'),1.500,.3)

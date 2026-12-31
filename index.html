@@ -259,19 +259,36 @@ function draw(look,uid){
   g+=cast(w)+piece(w,f,sh('M144 170L148 300L142 380',24,.42)+sh('M256 170L252 300L258 380',24,.42)+hi('M178 200L182 350',16,.14)+line('M200 250V378',.55)+crease('M164 312Q180 322 196 320',.3)+crease('M236 312Q220 322 204 320',.3)+line('M164 342L186 338M236 342L214 338',.55,2))
    +[264,286,308,330,352].map(y=>button(200,y,3.8)).join('')+'</g>'}
 
- /* hands and shirt cuffs: one outline per hand, back and thumb side towards us, thumb on the inner side */
+ /* hands and shirt cuffs: each hand is built from a palm and five tapered digits, back and thumb side towards us.
+    A digit is a list of [distance from the middle, height, width]; lengths follow a real hand: middle, ring, index, small. */
+ const FINGERS=[
+  [[100,483,8.4],[99.900,497,7.3],[100.200,508,6.5],[101.200,518,5.4]],  /* index */
+  [[108.300,484,8.4],[108.200,500,7.4],[108,512,6.6],[107.600,524,5.4]], /* middle */
+  [[116,482,8],[115.700,497,7],[115,508,6.3],[113.900,519,5.2]],         /* ring */
+  [[122.600,478,7],[122.200,490,6],[121.200,498,5.4],[119.800,507,4.6]]];/* small */
+ const THUMB=[[105,459,11],[97,472,9.6],[92.500,484,7.6],[90.800,497,5.8]];
+ const spline=p=>p.slice(1).map((b,i)=>{const a=p[i],z=p[i-1]||a,c=p[i+2]||b;
+  return `C${a[0]+(b[0]-z[0])/6},${a[1]+(b[1]-z[1])/6} ${b[0]-(c[0]-a[0])/6},${b[1]-(c[1]-a[1])/6} ${b[0]},${b[1]}`}).join('');
+ const sides=f=>[1,-1].map(k=>f.map(([d,y,w],i)=>{const q=f[i-1]||f[i],r=f[i+1]||f[i],dx=r[0]-q[0],dy=r[1]-q[1],l=Math.hypot(dx,dy);
+  return[d+k*dy/l*w/2,y-k*dx/l*w/2]}));
+ const digit=f=>{const[o,i]=sides(f),r=f[f.length-1][2]/2,e=o[o.length-1],j=i[i.length-1];
+  return `M${o[0]}${spline(o)}C${e[0]},${e[1]+r*1.33} ${j[0]},${j[1]+r*1.33} ${j}${spline(i.slice().reverse())}Z`};
  for(const s of[1,-1]){
-  const hand=M(s,'M101,449L123,449C125,461 129,471 128.500,484C128,496 125,506 120.500,510.500Q117.500,512.500 117,508.500C116.500,514 112.500,519.500 111,514.500C110,521 105,525.500 103,520C101,521.500 94.500,519 95.500,513C99,505 101,497 101,488C99,491 96,492 93.500,496Q89.500,499.500 87.800,495C87,483 92,466 101,449Z');
-  g+=`<path d="${hand}" fill="#000" opacity=".2" filter="url(#${uid}b)" transform="translate(0 4)"/>`;
-  let i=sh(M(s,'M126,455C131,475 128,495 119,511'),10,.3)+sh(M(s,'M102,486Q100,500 96,512'),4,.22,'#000','s')+hi(M(s,'M111,458Q115,472 113,486'),9,.24)+hi(M(s,'M99,465Q92,478 90.500,492'),3.500,.32);
-  /* the gaps between the fingers fade out before they reach the knuckles */
-  for(const[low,up]of[['M117,508.500Q119.500,503 120.500,497','M120.500,497Q121,493 121,490'],['M111,514.500Q114,507 114.500,498','M114.500,498Q114.500,493 114,490'],['M103,520Q107,510 107.500,498','M107.500,498Q107.500,492 107,489']])
-   i+=line(M(s,low),.55,.9)+line(M(s,up),.22,.8);
-  /* four knuckles of one size on one gentle arc */
-  for(const[d,y]of[[104,484.500],[110.800,486],[117.600,486.500],[124,485]])i+=hi(M(s,`M${d-1},${y}L${d+1},${y}`),3.500,.3);
-  i+=line(M(s,'M101,488Q98.500,475 104,462'),.2,.8);
-  i+=`<ellipse cx="${X(s,90.600)}" cy="493.500" rx="1.700" ry="3.100" transform="rotate(${22*s} ${X(s,90.600)} 493.500)" fill="#e9c3a8" stroke="#8a5f48" stroke-width=".5" stroke-opacity=".55"/>`;
-  g+=piece(hand,'#d9ab86',i,.6);
+  const hand=M(s,'M101,447L123,447C124.500,458 127,468 126.500,478C126,486 122,490 116,490L103,490C100,486 97,488 94.500,486C94.500,480 96,473 98,468C99,460 100,453 101,447Z'+[...FINGERS,THUMB].map(digit).join(''));
+  g+=`<path d="${hand}" fill="#000" opacity=".2" filter="url(#${uid}b)" transform="translate(0 4)"/>`+line(hand,.6,2);
+  let i=sh(M(s,'M127,452C130,472 126,492 121,506'),8,.28)+hi(M(s,'M112,456Q114,470 111,482'),9,.24)+hi(M(s,'M103,466Q95,478 92,492'),3,.28);
+  /* finger gaps: the near finger's edge, strong at the tip and gone before the knuckle */
+  FINGERS.slice(0,3).forEach((f,k)=>{const e=sides(f)[0],end=Math.min(e[3][1],sides(FINGERS[k+1])[1][3][1])-4;
+   /* stop short of the neighbour's tip, cutting the edge at that height */
+   const low=[e[1]];for(const q of e.slice(2)){const p=low[low.length-1];
+    if(q[1]<end){low.push(q);continue}
+    low.push([p[0]+(q[0]-p[0])*(end-p[1])/(q[1]-p[1]),end]);break}
+   i+=line(M(s,`M${low[0]}${spline(low)}`),.5,.9)+line(M(s,`M${e[0]}${spline(e.slice(0,2))}`),.18,.8)});
+  for(const f of FINGERS)i+=hi(M(s,`M${f[0][0]-.8},${f[0][1]+1}L${f[0][0]+.8},${f[0][1]+1}`),3.500,.28);
+  /* thumb lies in front: one soft edge towards the index finger */
+  i+=line(M(s,`M${sides(THUMB)[0][1]}${spline(sides(THUMB)[0].slice(1))}`),.3,.8);
+  i+=`<ellipse cx="${X(s,90.200)}" cy="494.500" rx="1.600" ry="3" transform="rotate(${9*s} ${X(s,90.200)} 494.500)" fill="#e9c3a8" stroke="#8a5f48" stroke-width=".5" stroke-opacity=".55"/>`;
+  g+=piece(hand,'#d9ab86',i,0);
  }
  for(const s of[1,-1]){
   g+='<g data-k="shirt">'+piece(M(s,'M97,434L129,432L127,453L100,455Z'),paint('shirt'),sh(M(s,'M97,435L129,433'),8,.35)+sh(M(s,'M99,438L101,454'),6,.2))+'</g>'}

@@ -259,24 +259,19 @@ function draw(look,uid){
   g+=cast(w)+piece(w,f,sh('M144 170L148 300L142 380',24,.42)+sh('M256 170L252 300L258 380',24,.42)+hi('M178 200L182 350',16,.14)+line('M200 250V378',.55)+crease('M164 312Q180 322 196 320',.3)+crease('M236 312Q220 322 204 320',.3)+line('M164 342L186 338M236 342L214 338',.55,2))
    +[264,286,308,330,352].map(y=>button(200,y,3.8)).join('')+'</g>'}
 
- /* hands and shirt cuffs: relaxed, back of the hand and thumb side towards us, thumb on the inner side */
+ /* hands and shirt cuffs: one outline per hand, back and thumb side towards us, thumb on the inner side */
  for(const s of[1,-1]){
-  const skin='#d9ab86',edge='#6f4a36';
-  const seg=(d,w,c)=>`<path d="${M(s,d)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  /* a finger is two joints that get thinner towards the tip */
-  const finger=(root,tip,w,tone=skin)=>seg(root,w+1.4,edge)+seg(tip,w*.84+1.4,edge)+seg(root,w,tone)+seg(tip,w*.84,tone);
-  const nail=(d,y,r)=>`<ellipse cx="${X(s,d)}" cy="${y}" rx="${r*.7}" ry="${r}" transform="rotate(${28*s} ${X(s,d)} ${y})" fill="#ecc9b0" stroke="${edge}" stroke-width=".5" stroke-opacity=".6"/>`;
-  g+=`<path d="${M(s,'M100,455L124,455L130,488L121,510L104,520L90,495Z')}" fill="#000" opacity=".22" filter="url(#${uid}b)" transform="translate(0 4)"/>`;
-  g+=finger('M122.500,482Q125.500,491 124,498','M124,498Q122.500,504 119,508',6.2,'#c6946f');
-  g+=finger('M117.500,483Q120,495 117.500,503','M117.500,503Q115.500,510 111.500,514',7.2,'#cd9b76');
-  g+=finger('M111,484Q112,498 109,507','M109,507Q106.500,514 102.500,518',7.8,'#d4a37e');
-  g+=finger('M105,480Q103.500,493 100,501','M100,501Q97.500,508 94,511.500',8.4);
-  /* back of the hand */
-  g+=piece(M(s,'M101,449L123,449C124,461 130,472 127,487Q126,491 121,488Q117,492 113,489Q108,491 105,486C100,479 98,464 101,449Z'),skin,
-    sh(M(s,'M126,455Q131,475 123,490'),9,.3)+hi(M(s,'M112,458L112,480'),7,.3)+line(M(s,'M112,462L111,483M118,462L118,482'),.1)+line(M(s,'M106,484Q109,481 112,485M113,486Q116,483 119,486'),.22),.5);
-  /* thumb, in front */
-  g+=finger('M103,463Q95,471 93.500,480','M93.500,480Q91,488 91.500,494',9.6)+seg('M108,458Q101,463 98,472',9,skin)
-    +line(M(s,'M108,466Q101,473 99,484'),.22)+hi(M(s,'M102,464L94,480'),3,.3)+nail(91.300,492.500,3.2)+nail(94.800,509.500,2.4)+nail(103,516,2.2);
+  const hand=M(s,'M101,449L123,449C125,461 129,471 128.500,484C128,496 125,506 120.500,510.500Q117.500,512.500 117,508.500C116.500,514 112.500,519.500 111,514.500C110,521 105,525.500 103,520C101,521.500 94.500,519 95.500,513C99,505 101,497 101,488C99,491 96,492 93.500,496Q89.500,499.500 87.800,495C87,483 92,466 101,449Z');
+  g+=`<path d="${hand}" fill="#000" opacity=".2" filter="url(#${uid}b)" transform="translate(0 4)"/>`;
+  let i=sh(M(s,'M126,455C131,475 128,495 119,511'),10,.3)+sh(M(s,'M102,486Q100,500 96,512'),4,.22,'#000','s')+hi(M(s,'M111,458Q115,472 113,486'),9,.24)+hi(M(s,'M99,465Q92,478 90.500,492'),3.500,.32);
+  /* the gaps between the fingers fade out before they reach the knuckles */
+  for(const[low,up]of[['M117,508.500Q119.500,503 120.500,497','M120.500,497Q121,493 121,490'],['M111,514.500Q114,507 114.500,498','M114.500,498Q114.500,493 114,490'],['M103,520Q107,510 107.500,498','M107.500,498Q107.500,492 107,489']])
+   i+=line(M(s,low),.55,.9)+line(M(s,up),.22,.8);
+  /* four knuckles of one size on one gentle arc */
+  for(const[d,y]of[[104,484.500],[110.800,486],[117.600,486.500],[124,485]])i+=hi(M(s,`M${d-1},${y}L${d+1},${y}`),3.500,.3);
+  i+=line(M(s,'M101,488Q98.500,475 104,462'),.2,.8);
+  i+=`<ellipse cx="${X(s,90.600)}" cy="493.500" rx="1.700" ry="3.100" transform="rotate(${22*s} ${X(s,90.600)} 493.500)" fill="#e9c3a8" stroke="#8a5f48" stroke-width=".5" stroke-opacity=".55"/>`;
+  g+=piece(hand,'#d9ab86',i,.6);
  }
  for(const s of[1,-1]){
   g+='<g data-k="shirt">'+piece(M(s,'M97,434L129,432L127,453L100,455Z'),paint('shirt'),sh(M(s,'M97,435L129,433'),8,.35)+sh(M(s,'M99,438L101,454'),6,.2))+'</g>'}

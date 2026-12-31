@@ -107,22 +107,24 @@ function figure(look,uid){
  /* jacket */
  g+='<g data-k="jacket">';
  const jf=paint('jacket');
- const panel=s=>M(s,'M21,117Q42,132 74,140Q99,147 104,167L87,205Q73,260 74,305Q74,335 79,362Q86,405 86,456'+(look.open?'Q64,467 36,462L32,352Q30,250 32,170L23,156Z':(s===1?'Q66,471 44,465Q19,420 9.500,360Q3,334 -7,323':'Q66,470 34,465Q-8,424 -12,364L-10,323')+'Q-8,318 0,314Q17,252 23,156Z'));
+ const panel=s=>M(s,'M21,117Q42,132 74,140Q99,147 104,167L87,205Q73,260 74,305Q74,335 79,362Q86,405 86,456'+(look.open?'Q64,467 36,462L32,352Q30,250 32,170L23,156Z':(s===1?'Q66,471 46,465C30,440 18,394 10,370C7,362 3,356 -2,348C-6,340 -9,328 -6,316':'Q66,470 32,465C16,444 0,420 -8,390C-11,378 -12,366 -12,350L-6,316')+'Q13,262 23,156Z'));
+ /* collar and lapel of one side */
+ const lapels=s=>{
+  const col=M(s,'M21,116Q35,133 47,162L36,169L23,156Z');
+  const lapel=M(s,look.open?'M23,156L36,169L55,165Q50,230 32,296Q30,230 23,156Z':'M23,156L36,169L55,165Q38,240 -6,316Q13,262 23,156Z');
+  g+=cast(col,.3)+piece(col,jf,sh(M(s,'M22,120L35,166'),6,.25)+hi(M(s,'M29,126L43,156'),5,.24),.85);
+  g+=cast(lapel,.4)+piece(lapel,jf,sh(M(s,look.open?'M25,165L32,290':'M24,160Q14,258 -3,310'),6,.28)+hi(M(s,look.open?'M52,172Q47,230 34,286':'M52,172Q37,236 3,304'),6,.26),.85);
+ };
  const panels=[1,-1].map(panel);
  g+=cast(panels.join(' '),.3);
  for(const s of[-1,1]){
   let i=sh(M(s,'M100,160L87,205Q73,260 74,305Q70,345 82,390L87,460'),24,.44)+sh(M(s,'M36,126L90,148'),11,.18)+hi(M(s,'M28,126Q50,138 76,144'),6,.2)+hi(M(s,'M52,180Q60,230 44,292'),26,.17)+hi(M(s,'M40,380L50,450'),20,.12)
    +line(M(s,'M55,240Q46,300 50,378'),.32)+(look.open?'':crease(M(s,'M8,320Q32,312 58,288'),.3)+crease(M(s,'M9,329Q34,333 66,320'),.2))+crease(M(s,'M72,196Q60,212 44,218'),.2)+sh(M(s,'M40,466Q64,473 86,457'),7,.3);
+  if(s===1&&!look.open)g+=`<path d="${panel(s)}" fill="#000" fill-opacity=".35" filter="url(#${uid}s)" transform="translate(-3 1)"/>`;
   g+=piece(panel(s),jf,i,.8);
   /* flap pocket */
   const fl=M(s,'M39,384L80,379L81,394Q60,401 40,397Z');g+=cast(fl,.25)+piece(fl,jf,sh(M(s,'M39,398L81,394'),5,.25)+hi(M(s,'M41,386L78,382'),3,.25),.7);
- }
- /* collar and lapels */
- for(const s of[1,-1]){
-  const col=M(s,'M21,116Q35,133 47,162L36,169L23,156Z');
-  const lapel=M(s,look.open?'M23,156L36,169L55,165Q50,230 32,296Q30,230 23,156Z':'M23,156L36,169L55,165Q40,244 0,318Q17,252 23,156Z');
-  g+=cast(col,.3)+piece(col,jf,sh(M(s,'M22,120L35,166'),6,.25)+hi(M(s,'M29,126L43,156'),5,.24),.85);
-  g+=cast(lapel,.4)+piece(lapel,jf,sh(M(s,look.open?'M25,165L32,290':'M24,160Q18,250 1,314'),6,.28)+hi(M(s,look.open?'M52,172Q47,230 34,286':'M52,172Q38,240 7,308'),6,.26),.85);
+  lapels(s);
  }
  /* breast pocket and square, clear of the lapel */
  g+='</g><g data-k="square">';
@@ -130,7 +132,7 @@ function figure(look,uid){
  g+='</g><g data-k="jacket">'+piece('M248 223L275 219L276 228L249 232Z',jf,hi('M250 225L273 221',3,.3),.75);
  /* two buttons on the wearer's right front; only the top one is done up */
  if(look.open){for(const y of[325,357])g+=button(X(-1,40),y,5)+line(`M${X(1,44)} ${y}h-8`,.6,1.6)}
- else g+=line('M194 325H205',.65,1.8)+button(200,325,5.2)+button(200,357,5.2);
+ else g+=line('M194 325H205',.65,1.8)+button(200,325,5.2)+button(200,360,5.2);
  /* sleeves: their top edge continues the shoulder line */
  for(const s of[1,-1]){
   const sl=M(s,'M70,139Q95,145 105,171Q113,205 118,255L125,300Q130,328 129,355L131,441Q113,450 95,444L89,355Q82,325 80,285Q76,245 75,212Q80,172 70,139Z');

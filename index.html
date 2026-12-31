@@ -52,7 +52,7 @@ header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content
 <div class="row" id="modes" style="margin-bottom:14px"></div>
 <section class="builder">
  <div class="card cutcard"><h3>Cut</h3><div id="cut"></div></div>
- <div class="stage"><svg id="fig" viewBox="0 0 300 600" role="img" aria-label="Figure wearing your combination. Click a garment to edit it."></svg><svg id="zoom" class="zoom" viewBox="0 0 96 96" role="img" aria-label="Fabric close-up"></svg></div>
+ <div class="stage"><svg id="fig" viewBox="40 20 320 860" role="img" aria-label="Figure wearing your combination. Click a garment to edit it."></svg><svg id="zoom" class="zoom" viewBox="0 0 96 96" role="img" aria-label="Fabric close-up"></svg></div>
  <div class="card fabric"><div id="pieces"></div></div>
 </section>
 <style>
@@ -70,10 +70,10 @@ const WORDS={Black:'dark',Charcoal:'grey gray dark',Grey:'gray',"Light grey":'gr
 const SUIT=['Solid','Pinstripe','Chalk stripe','Windowpane','Glen check','Houndstooth','Herringbone','Birdseye'];
 const SHIRT=['Solid','Fine stripe','Bengal stripe','Gingham','Windowpane','Herringbone'];
 const TIE=['Solid','Polka dot','Repp stripe','Paisley','Houndstooth','Glen check'];
-const PATTERNS={jacket:SUIT,waistcoat:SUIT,trousers:SUIT,shirt:SHIRT,tie:TIE,bowtie:TIE,square:TIE,shoes:['Solid']};
+const PATTERNS={jacket:SUIT,waistcoat:SUIT,trousers:SUIT,shirt:SHIRT,tie:TIE,bowtie:TIE,square:TIE,belt:['Solid'],shoes:['Solid']};
 const HINT={Solid:'One even colour.',Pinstripe:'Thin, narrow vertical lines.','Chalk stripe':'Wider, soft stripes like tailor\u2019s chalk.',Windowpane:'Large open squares.','Glen check':'Fine woven checks, also called Prince of Wales.',Houndstooth:'Small jagged, tooth-shaped checks.',Herringbone:'Rows of small V shapes.',Birdseye:'Tiny dots, almost solid from a distance.','Fine stripe':'Hairline shirt stripes.','Bengal stripe':'Even, bold shirt stripes.',Gingham:'Two-tone picnic check.','Polka dot':'Evenly spaced dots.','Repp stripe':'Diagonal stripes, a club tie.',Paisley:'Curled teardrop motif.'};
-const PIECES={jacket:'Jacket',waistcoat:'Waistcoat',trousers:'Trousers',shirt:'Shirt',tie:'Tie',bowtie:'Bow tie',square:'Pocket square',shoes:'Shoes'};
-const MODES={two:['Two-piece',['jacket','trousers','shirt','tie','square','shoes']],three:['Three-piece',['jacket','waistcoat','trousers','shirt','tie','square','shoes']],tux:['Tuxedo',['jacket','trousers','shirt','bowtie','square','shoes']]};
+const PIECES={jacket:'Jacket',waistcoat:'Waistcoat',trousers:'Trousers',shirt:'Shirt',tie:'Tie',bowtie:'Bow tie',square:'Pocket square',belt:'Belt',shoes:'Shoes'};
+const MODES={two:['Two-piece',['jacket','trousers','shirt','tie','square','belt','shoes']],three:['Three-piece',['jacket','waistcoat','trousers','shirt','tie','square','belt','shoes']],tux:['Tuxedo',['jacket','trousers','shirt','bowtie','square','shoes']]};
 const HOUSES={british:['British','Structured shoulders, pinched waist, longer jacket, ticket pocket.'],italian:['Italian','Soft narrow shoulders, short open jacket, wide lapels, slim trousers.'],american:['American','Natural sloping shoulders, straight boxy body, narrow lapels, roomy trousers.']};
 const FRONTS={1:'1 button',2:'2 buttons',3:'3 buttons',db41:'Double 4\u00d71',db42:'Double 4\u00d72',db62:'Double 6\u00d72'};
 const LAPELS={notch:'Notch',peak:'Peak',shawl:'Shawl'};
@@ -81,10 +81,12 @@ const CUT={house:'british',front:'2',lapel:'notch'};
 const cutOf=l=>({...CUT,...l.cut});
 const lapelsFor=(mode,front)=>Object.keys(LAPELS).filter(k=>!(k==='shawl'&&mode!=='tux')&&!(k==='notch'&&front[0]==='d'));
 const p=(c,t='Solid')=>({c,t});
-const fresh=()=>({mode:'two',cut:{...CUT},open:false,w:{jacket:p('Navy'),waistcoat:p('Navy'),trousers:p('Navy'),shirt:p('White'),tie:p('Burgundy'),bowtie:p('Black'),square:p('White'),shoes:p('Brown')}});
+const fresh=()=>({mode:'two',cut:{...CUT},open:false,w:{jacket:p('Navy'),waistcoat:p('Navy'),trousers:p('Navy'),shirt:p('White'),tie:p('Burgundy'),bowtie:p('Black'),square:p('White'),shoes:p('Brown'),belt:p('Brown')}});
 const KEY='suit-sim-v1';
 let S={cur:fresh(),looks:[],owned:{}},open='jacket',stored=true;
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.looks)S=d}catch(e){stored=false}
+/* looks saved before belts existed stay without one */
+for(const l of [S.cur,...S.looks])if(!l.w.belt){l.w.belt=p('Brown');l.nobelt=l!==S.cur}
 /* looks saved by the first version: add a cut and rename "Check" */
 for(const l of [S.cur,...S.looks]){l.cut=cutOf(l);for(const k in l.w)if(l.w[k].t==='Check')l.w[k].t='Glen check'}
 for(const k of Object.keys(S.owned))if(k.endsWith('|Check')){S.owned[k.replace(/Check$/,'Glen check')]=S.owned[k];delete S.owned[k]}
@@ -112,98 +114,168 @@ function tile(id,c,t,k=1,rot=0){
  return `<pattern id="${id}" width="${n}" height="${h||n}" patternUnits="userSpaceOnUse" patternTransform="rotate(${rot}) scale(${k})"><rect width="${n}" height="${h||n}" fill="${base}"/>${s}</pattern>`}
 
 function draw(look,uid){
- const on=MODES[look.mode][1],w=look.w,cut=cutOf(look),tux=look.mode==='tux',three=on.includes('waistcoat');
- let defs=`<linearGradient id="${uid}sh"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset=".35" stop-color="#fff" stop-opacity=".07"/><stop offset=".65" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>`,i=0;
- const fill=(k,rot=0)=>{const {c,t}=w[k];if(t==='Solid')return COLORS[c];const id=uid+'p'+(i++);defs+=tile(id,c,t,1,rot);return `url(#${id})`};
- const edge='stroke="#000" stroke-opacity=".4" stroke-width=".8" stroke-linejoin="round"';
- const P=(d,f,extra=edge)=>`<path d="${d}" fill="${f}" ${extra}/>`;
- const G=(d,f)=>P(d,f)+`<path d="${d}" fill="url(#${uid}sh)"/>`;
- const seam=(d,o=.35,sw=1)=>`<path d="${d}" fill="none" stroke="#000" stroke-opacity="${o}" stroke-width="${sw}"/>`;
- /* per house: shoulder half-width and height, waist, hip, jacket hem, lapel width, gorge, quarter opening, leg widths, trouser end */
- const H={british:{sx:70,sy:110,wa:49,hip:57,hem:334,lw:21,gy:122,q:5,knee:19,leg:16,end:556},
-  italian:{sx:61,sy:116,wa:44,hip:50,hem:308,lw:28,gy:110,q:17,knee:16,leg:12,end:540},
-  american:{sx:66,sy:124,wa:58,hip:61,hem:338,lw:15,gy:136,q:2,knee:23,leg:21,end:560}}[cut.house];
- const X=(s,d)=>150-s*d, pt=(s,d,y)=>`${X(s,d)} ${y}`;
- let g='';
- g+=P('M136 68h28v34h-28z','#c99a7c','')+`<ellipse cx="150" cy="52" rx="27" ry="33" fill="#d5a889"/>`+P('M122 50q-2-35 29-34q31 0 27 35q-8-22-20-22q-20 8-36 21z','#3a2a20','');
- for(const s of[1,-1])g+=`<ellipse cx="${X(s,H.sx+19)}" cy="348" rx="9" ry="16" fill="#d5a889"/>`;
+ let defs=`<filter id="${uid}b" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6"/></filter><filter id="${uid}s" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.2"/></filter>`,n=0;
+ const paint=(k,rot=0)=>{const {c,t}=look.w[k];if(t==='Solid')return COLORS[c];const id=uid+'p'+n++;defs+=tile(id,c,t,1.25,rot);return `url(#${id})`};
+ const X=(s,d)=>200+s*d;
+ /* mirrored path: tokens "d,y" are distance from centre and height */
+ const M=(s,str)=>str.replace(/(-?[\d.]+),(-?[\d.]+)/g,(m,d,y)=>`${X(s,+d)} ${y}`);
+ const ink='#14161c';
+ const line=(d,o=.5,w=1)=>`<path d="${d}" fill="none" stroke="${ink}" stroke-opacity="${o}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+ /* soft shade or light, only visible inside the clipped shape */
+ const sh=(d,w=14,o=.35,c='#000',f='b')=>`<path d="${d}" fill="none" stroke="${c}" stroke-opacity="${o}" stroke-width="${w}" stroke-linecap="round" filter="url(#${uid}${f})"/>`;
+ const hi=(d,w=14,o=.16)=>sh(d,w,o,'#fff');
+ const crease=(d,o=.45)=>sh(d,4,o,'#000','s');
+ const piece=(d,fill,inside='',outline=.6)=>{const id=uid+'c'+n++;defs+=`<clipPath id="${id}"><path d="${d}"/></clipPath>`;
+  return `<path d="${d}" fill="${fill}"/><g clip-path="url(#${id})">${inside}</g>${line(d,outline,1)}`};
+ const cast=(d,o=.35)=>`<path d="${d}" fill="#000" fill-opacity="${o}" filter="url(#${uid}b)" transform="translate(0 5)"/>`;
+ const button=(x,y,r=4.6)=>`<circle cx="${x+1}" cy="${y+1.6}" r="${r}" fill="#000" opacity=".35"/><circle cx="${x}" cy="${y}" r="${r}" fill="#23201e"/><circle cx="${x-1.2}" cy="${y-1.4}" r="${r*.35}" fill="#fff" opacity=".45"/>`;
+ const on=MODES[look.mode][1],vest=on.includes('waistcoat'),tux=look.mode==='tux',cut=cutOf(look),front=cut.front,db=front[0]==='d',house=cut.house;
+ const lapel=lapelsFor(look.mode,front).includes(cut.lapel)?cut.lapel:'peak';
+ /* what differs between the house styles: shoulder, waist and hip width, shoulder height, jacket length, lapel width, gorge, quarters, leg width */
+ const H={british:{sh:3,wa:-5,hip:2,lift:-4,len:1.06,lw:56,gy:0,q:0,leg:1},
+  italian:{sh:-5,wa:-6,hip:-4,lift:1,len:.84,lw:58,gy:-8,q:14,leg:.8},
+  american:{sh:1,wa:9,hip:5,lift:5,len:1.12,lw:46,gy:11,q:-8,leg:1.22}}[house];
+ const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+ const extra=y=>y<200?H.sh:y<305?H.sh+(H.wa-H.sh)*ease((y-200)/105):H.wa+(H.hip-H.wa)*ease((y-305)/95);
+ /* jacket outline: like M, but shaped by the house style away from the front edges */
+ const J=(s,str)=>str.replace(/(-?[\d.]+),(-?[\d.]+)/g,(m,d,y)=>{d=+d;y=+y;const o=ease((d-30)/40);d+=extra(y)*o;if(y<175)y+=H.lift*o;else if(y>400)y=400+(y-400)*H.len;return `${+X(s,d).toFixed(1)} ${+y.toFixed(1)}`});
+ /* trouser legs are widened or narrowed around their own centre line */
+ const leg=str=>str.replace(/(-?[\d.]+),(-?[\d.]+)/g,(m,x,y)=>{x=+x;y=+y;const d=Math.abs(x-200),c=36+13*ease((y-460)/370),k=1+(H.leg-1)*ease((y-440)/340);return `${d<3?x:+(200+Math.sign(x-200)*(c+(d-c)*k)).toFixed(1)},${y}`});
+ let g=`<ellipse cx="200" cy="856" rx="130" ry="11" fill="#000" opacity=".14" filter="url(#${uid}b)"/>`;
+
+ /* dress-form neck and knob */
+ g+=piece('M184 74Q200 68 216 74L219 130H181Z','#d9b48f',sh('M186 74L184 130',10,.35)+hi('M208 76V125',7,.35));
+ g+='<ellipse cx="200" cy="74" rx="17" ry="5" fill="#3b2a1e"/><rect x="196" y="55" width="8" height="17" fill="#3b2a1e"/><circle cx="200" cy="48" r="13" fill="#2b1e16"/><circle cx="195.500" cy="43.500" r="3.500" fill="#fff" opacity=".4"/>';
+
+ /* shoes */
  g+='<g data-k="shoes">';
- /* socks, shoes, trousers */
- for(const s of[1,-1]){g+=P(`M${pt(s,30,520)}L${pt(s,30,560)}L${pt(s,10,560)}L${pt(s,10,520)}Z`,'#22242c','');
-  g+=P(`M${pt(s,32,551)}L${pt(s,8,551)}L${pt(s,8,570)}Q${pt(s,8,580)} ${pt(s,30,579)}Q${pt(s,56,580)} ${pt(s,51,568)}Q${pt(s,46,562)} ${pt(s,32,551)}Z`,fill('shoes'))+seam(`M${pt(s,28,556)}Q${pt(s,26,566)} ${pt(s,44,569)}`,.45)}
- g+='</g><g data-k="trousers">';
- for(const s of[1,-1]){const c=22;
-  g+=G(`M${pt(s,0,268)}L${pt(s,39,268)}Q${pt(s,50,330)} ${pt(s,c+H.knee,430)}L${pt(s,c+H.leg,H.end)}L${pt(s,c-H.leg+2,H.end)}L${pt(s,c-H.knee+3,430)}L${pt(s,0,340)}Z`,fill('trousers',s*2));
-  g+=seam(`M${pt(s,c,345)}L${pt(s,c,H.end-6)}`,.3);
-  if(tux)g+=seam(`M${pt(s,43,292)}Q${pt(s,48,330)} ${pt(s,c+H.knee-2,430)}L${pt(s,c+H.leg-2,H.end)}`,.7,3);
-  if(cut.house==='american'&&!tux)g+=seam(`M${pt(s,c+H.leg,H.end-13)}H${X(s,c-H.leg+2)}`,.6,1.5)}
- g+='</g><g data-k="shirt">';
- /* shirt */
- g+=G('M122 98L135 92H165L178 98L181 272H119Z',fill('shirt'))+seam('M150 110V272',.2);
- for(let y=130;y<270;y+=30)g+=`<circle cx="150" cy="${y}" r="1.6" fill="#888"/>`;
- g+='</g><g data-k="tie">';
- if(on.includes('tie')){const f=fill('tie'),len=262;g+=P(`M145 111L142 ${len-16}L150 ${len}L158 ${len-16}L155 111Z`,f)+P('M143 101H157L154 114H146Z',f)}
- g+='</g><g data-k="waistcoat">';
- if(three){const f=fill('waistcoat');g+=G('M122 104L134 98L150 200L166 98L178 104L190 160L188 276L164 300L150 286L136 300L112 276L110 160Z',f);
-  for(let y=210;y<=278;y+=17)g+=`<circle cx="150" cy="${y}" r="2.6" fill="#141414" stroke="#999" stroke-width=".6"/>`}
- g+='</g><g data-k="shirt">';
- for(const s of[1,-1])g+=P(`M${pt(s,14,90)}L${pt(s,1,101)}L${pt(s,13,117)}L${pt(s,19,97)}Z`,fill('shirt'));
- g+='</g><g data-k="bowtie">';
- if(on.includes('bowtie')){const f=fill('bowtie');g+=P('M147 104Q131 95 130 100V115Q131 120 147 111ZM153 104Q169 95 170 100V115Q169 120 153 111Z',f)+P('M145.5 102.5h9v10h-9z',f)}
- g+='</g><g data-k="jacket">';
+ for(const s of[1,-1]){
+  const sole=M(s,'M29,838C32,848 47,848 59,854C71,862 89,866 95,860');
+  g+=`<path d="${sole}" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="9" stroke-linecap="round" filter="url(#${uid}s)" transform="translate(0 4)"/>`;
+  g+=`<path d="${M(s,'M30,840L44,848L43,857L31,850Z')}" fill="#120d0b"/>`;
+  const d=M(s,'M31,806L67,806C69,818 75,828 83,838C92,848 101,856 95,860C89,866 71,862 59,854C47,848 32,848 29,838C27,828 28,816 31,806Z');
+  let i=sh(M(s,'M29,815C28,838 45,846 70,862'),12,.42)+sh(M(s,'M34,822L68,822'),16,.5)+hi(M(s,'M66,838Q78,850 90,857'),6,.45)+hi(M(s,'M40,828Q42,838 52,846'),5,.2)
+   +line(M(s,'M43,818Q42,838 57,845Q67,838 65,818'),.75,1.1)+line(M(s,'M68,857Q71,845 85,842'),.75,1.1);
+  for(const y of[827,833,839])i+=line(M(s,`M46,${y}L61,${y-3}`),.85,1.5);
+  for(const[x,y]of[[70,852],[74,848],[79,845],[84,844]])i+=`<circle cx="${X(s,x)}" cy="${y}" r=".9" fill="#000" opacity=".6"/>`;
+  g+=piece(d,paint('shoes'),i,.9)+`<path d="${sole}" fill="none" stroke="#120d0b" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"/>`;
+ }
+ g+='</g>';
+
+ /* trousers */
+ g+='<g data-k="trousers" transform="matrix(1 0 0 .963 0 21)">';
+ const tr=leg('M138,348L262,348Q276,392 274,440L271,560L270,700L272,826Q253,838 230,830L219,700L209,560L201,462Q200,456 199,462L191,560L181,700L170,830Q147,838 128,826L130,700L129,560L126,440Q124,392 138,348Z');
+ let ti=sh('M126 420L129 560L130 700L128 830',24,.45)+sh('M274 420L271 560L270 700L272 830',24,.45)+sh('M202 470L209 560L219 700L230 832',14,.26)+sh('M198 470L191 560L181 700L170 832',14,.26);
+ for(const s of[1,-1])ti+=hi(M(s,'M33,470L40,600L49,800'),22,.15)+line(M(s,'M32,392L40,600L50,812'),.3,1.2)+hi(M(s,'M34.500,420L42.500,600L52,808'),1.500,.3)
+  +crease(M(s,'M5,454Q20,442 38,436'),.22)+crease(M(s,'M26,790Q44,802 64,787'),.5)+crease(M(s,'M28,810Q45,819 62,809'),.35)+crease(M(s,'M23,622Q35,630 50,623'),.25);
+ if(tux)for(const s of[1,-1])ti+=line(leg(M(s,'M72,380L73,440L70,560L69,700L71,830')),.85,3.5)+hi(leg(M(s,'M70,440L67,560L66,700L68,830')),1.5,.3);
+ if(house==='american'&&!tux)for(const s of[1,-1])ti+=line(leg(M(s,'M20,810Q48,824 74,808')),.7,1.6);
+ ti+=line('M200 372V440Q200 452 192 458',.5)+line('M138 372H262',.45);
+ for(const s of[1,-1])ti+=line(M(s,'M38,373Q48,395 60,404'),.5,1.2);
+ g+=piece(tr,paint('trousers'),ti)+'</g>';
+
+ /* shirt: tucked into the waistband */
+ g+='<g data-k="shirt">';
+ const shirt='M180 114L220 114L246 146L262 200L262 362H138L138 200L154 146Z';
+ g+=piece(shirt,paint('shirt'),sh('M142 160L148 362',24,.22)+sh('M258 160L252 362',24,.22)+line('M194 136V362M206 136V362',.18)+crease('M172 342Q188 352 196 362',.18)+crease('M228 342Q214 352 206 362',.18)
+  +[180,215,250,285,320].map(y=>`<circle cx="200" cy="${y}" r="2.100" fill="#eee" stroke="#555" stroke-width=".7"/>`).join(''));
+ g+='</g>';
+
+ /* belt */
+ if(on.includes('belt')&&!look.nobelt){g+='<g data-k="belt">'+piece('M137 357H263L264 373H136Z',paint('belt'),sh('M136 374H264',6,.5)+hi('M140 361H260',2,.3))
+  +'<rect x="189" y="355" width="22" height="20" rx="3" fill="none" stroke="#8d8a80" stroke-width="3.500"/><path d="M190 365H206" stroke="#d9d6cc" stroke-width="2.500"/>'+[-38,38].map(d=>line(`M${200+d-4} 355V375M${200+d+4} 355V375`,.55)).join('')+'</g>'}
+
+ /* tie: ends just above the waistband, under waistcoat and jacket */
+ g+='<g data-k="tie">';
+ if(on.includes('tie')){const f=paint('tie',0),blade='M193 141L207 141L217 334L201 357L184 335Z';
+  g+=cast(blade,.28)+piece(blade,f,sh('M188 150L186 340',7,.4)+hi('M203 160L208 330',5,.25)+line('M200 150L201 352',.12))
+   +piece('M188 122Q200 118 212 122L207 143Q200 147 193 143Z',f,sh('M192 122L196 146',6,.45)+hi('M206 124L203 140',4,.3)+crease('M200 141V150',.6))}
+ g+='</g>';
+
+ /* shirt collar stands above the jacket collar */
+ g+='<g data-k="shirt">'+piece('M182 103Q200 113 218 103L220 122Q200 132 180 122Z',paint('shirt'),sh('M182 105Q200 116 218 105',5,.25),.6);
+ for(const s of[1,-1]){const d=M(s,'M19,103Q23,113 23,124L14,151L2,129L1,118Q13,115 19,103Z');
+  g+=cast(d,.2)+piece(d,paint('shirt'),sh(M(s,'M2,128L14,149'),5,.2)+hi(M(s,'M19,110L23,142'),5,.4),.75)}
+ g+='</g>';
+
+ if(on.includes('bowtie')){const f=paint('bowtie');g+='<g data-k="bowtie">'+[1,-1].map(s=>piece(M(s,'M4,130Q14,119 25,122Q29,133 25,145Q14,147 4,137Z'),f,sh(M(s,'M6,134L22,134'),5,.35))).join('')+piece('M195 127Q200 125 205 127V141Q200 143 195 141Z',f,'',.7)+'</g>'}
+
+ /* waistcoat: covers the waistband */
+ if(vest){g+='<g data-k="waistcoat">';const f=paint('waistcoat');
+  const w='M174 124L181 119Q183 185 200 250Q217 185 219 119L226 124L258 162L250 240L255 300L262 374L222 394L200 378L178 394L138 374L145 300L150 240L142 162Z';
+  g+=cast(w)+piece(w,f,sh('M144 170L148 300L142 380',24,.42)+sh('M256 170L252 300L258 380',24,.42)+hi('M178 200L182 350',16,.14)+line('M200 250V378',.55)+crease('M164 312Q180 322 196 320',.3)+crease('M236 312Q220 322 204 320',.3)+line('M164 342L186 338M236 342L214 338',.55,2))
+   +[264,286,308,330,352].map(y=>button(200,y,3.8)).join('')+'</g>'}
+
+ /* hands and shirt cuffs */
+ for(const s of[1,-1]){
+  g+=piece(M(s,'M103,446L125,446Q126,460 129,473Q132,494 125,509Q120,519 116,512L117,501Q114,516 108,513Q104,510 107,496Q104,503 101,501Q99,495 103,483Q99,495 95,497Q90,497 92,489Q94,470 103,457Z'),'#d9ab86',sh(M(s,'M126,458L123,506'),9,.28)+line(M(s,'M117,501L119,482M107,496L110,481M103,483L106,473'),.35),.55);
+  g+='<g data-k="shirt">'+piece(M(s,'M97,434L129,432L127,453L100,455Z'),paint('shirt'),sh(M(s,'M97,435L129,433'),8,.35)+sh(M(s,'M99,438L101,454'),6,.2))+'</g>'}
+
  /* jacket */
- const db=cut.front[0]==='d',op=look.open,hem=H.hem;
- const bp=db?{db41:250,db42:226,db62:212}[cut.front]:{1:246,2:222,3:192}[cut.front];
- const lapel=lapelsFor(look.mode,cut.front).includes(cut.lapel)?cut.lapel:'peak';
- const body=(s,front)=>`M${pt(s,16,92)}L${pt(s,H.sx-22,101)}Q${pt(s,H.sx,cut.house==='british'?98:104)} ${pt(s,H.sx,H.sy+22)}L${pt(s,H.sx-13,175)}Q${pt(s,H.wa-4,225)} ${pt(s,H.wa,245)}Q${pt(s,H.hip+2,285)} ${pt(s,H.hip,hem)}${front}Z`;
- const sides=db&&!op?[1,-1]:[1,-1];
- for(const s of sides){
-  const f=fill('jacket',s*-1.5);let front;
-  if(op)front=`L${pt(s,27,hem)}L${pt(s,24,235)}Q${pt(s,22,150)} ${pt(s,16,92)}`;
-  else if(db){ /* viewer's right panel wraps over the left one */
-   front=s===-1?`L${pt(s,-24,hem)}L${pt(s,-24,bp+22)}L${pt(s,0,bp)}`:`L${pt(s,-4,hem)}L${pt(s,0,bp)}`}
-  else front=`L${pt(s,H.q+8,hem)}Q${pt(s,H.q,hem-4)} ${pt(s,H.q*.6,hem-28)}L${pt(s,0,Math.min(bp+28,hem-40))}L${pt(s,0,bp)}`;
-  g+=G(body(s,front),f);
+ g+='<g data-k="jacket">';
+ const jf=paint('jacket');
+ /* T: top fastened button, B: lowest fastened one, E: where the lapels end */
+ const T={1:345,2:325,3:276,db41:372,db42:324,db62:324}[front],B=front==='3'?325:front==='db42'||front==='db62'?368:T,E=db?T-8:T-15,q=H.q;
+ const top=`Q13,${E-48} 23,156Z`;
+ const panel=s=>{
+  const head='M21,117Q42,132 74,140Q99,147 104,167L87,205Q73,260 74,305Q74,335 79,362Q86,405 86,456';
+  if(look.open){const e=db?20:31;return J(s,head+`Q64,467 36,462L${e+1+q/2},380Q${e-1},250 32,170L23,156Z`)}
+  if(db)return J(s,head+(s===1?`Q66,471 40,466L-24,466Q-30,465 -30,458L-30,${E}Q6,${E-58} 23,156Z`:`Q66,470 30,466L-4,466L-10,${E}${top}`));
+  if(s===1)return J(s,head+`Q66,471 ${46+q},465C${16+q/2},${B+80} -6,${B+26} -7,${B}L-7,${T}Q-7,${T-7} -4,${E}`+top);
+  return J(s,head+`Q66,470 ${32+q},465C${10+q/2},${B+104} -6,${B+64} -7,${B+42}L-7,${T}Q-7,${T-7} -4,${E}`+top)};
+ /* collar and lapel of one side */
+ const lapels=s=>{
+  const W=H.lw,y=v=>v+H.gy,end=look.open?`${db?22:32},${E-14}`:db&&s===1?`-30,${E}`:`-4,${E}`;
+  const roll=look.open?`Q30,230 23,156Z`:db&&s===1?`Q6,${E-58} 23,156Z`:`Q13,${E-48} 23,156Z`;
+  const cx=look.open?W-6:db&&s===1?W-22:W-17,cy=look.open?E-80:E-72;
+  let d,col='';
+  if(lapel==='shawl')d=`M21,116C${W+2},${y(150)} ${W+6},${cy-20} ${end}`+roll;
+  else{col=`M21,116Q35,133 47,${y(162)}L36,${y(169)}L23,156Z`;
+   d=lapel==='peak'?`M23,156L36,${y(169)}L${W+14},${y(148)}L${W+3},${y(178)}Q${cx},${cy} ${end}`+roll:`M23,156L36,${y(169)}L${W},${y(165)}Q${cx},${cy} ${end}`+roll}
+  const sat=(p,o)=>tux?sh(p,26,o,'#000')+hi(p,5,.3):'';
+  if(col){const c=J(s,col);g+=cast(c,.3)+piece(c,jf,sh(J(s,'M22,120L35,166'),6,.25)+hi(J(s,'M29,126L43,156'),5,.24),.85)}
+  const l=J(s,d);g+=cast(l,.4)+piece(l,jf,(tux?`<path d="${l}" fill="#000" opacity=".42"/>`:'')+sh(J(s,`M24,160Q14,${E-60} -2,${E}`),6,.28)+hi(J(s,`M${W-3},172Q${cx-1},${cy} 8,${E-6}`),tux?9:6,tux?.4:.26),.85);
+ };
+ const panels=[1,-1].map(panel);
+ g+=cast(panels.join(' '),.3);
+ for(const s of[-1,1]){
+  let i=sh(J(s,'M100,160L87,205Q73,260 74,305Q70,345 82,390L87,460'),24,.44)+sh(J(s,'M36,126L90,148'),11,.18)+hi(J(s,'M28,126Q50,138 76,144'),6,house==='british'?.32:.2)+hi(J(s,'M52,180Q60,230 44,292'),26,.17)+hi(J(s,'M40,380L50,450'),20,.12)
+   +line(J(s,'M55,240Q46,300 50,378'),.32)+(look.open?'':crease(J(s,'M8,320Q32,312 58,288'),.3)+crease(J(s,'M9,329Q34,333 66,320'),.2))+crease(J(s,'M72,196Q60,212 44,218'),.2)+sh(J(s,'M40,466Q64,473 86,457'),7,.3);
+  if(s===1&&!look.open)g+=`<path d="${panel(s)}" fill="#000" fill-opacity=".35" filter="url(#${uid}s)" transform="translate(-3 1)"/>`;
+  g+=piece(panel(s),jf,i,.8);
+  /* hip pockets: jetted on a tuxedo, patch (Italian), flap, plus a ticket pocket (British) */
+  if(tux)g+=line(J(s,'M39,386L80,381'),.8,3)+hi(J(s,'M39,384L80,379'),1.5,.4);
+  else if(house==='italian'){const k=J(s,'M38,380L80,376L81,410Q62,424 40,414Z');g+=cast(k,.2)+piece(k,jf,hi(J(s,'M40,383L78,379'),3,.3),.8)}
+  else{const fl=J(s,'M39,384L80,379L81,394Q60,401 40,397Z');g+=cast(fl,.25)+piece(fl,jf,sh(J(s,'M39,398L81,394'),5,.25)+hi(J(s,'M41,386L78,382'),3,.25),.7);
+   if(house==='british'&&s===-1){const t=J(s,'M45,358L74,355L75,365L46,368Z');g+=cast(t,.2)+piece(t,jf,hi(J(s,'M47,360L72,357'),2,.25),.7)}}
+  lapels(s);
  }
- /* darts, vents and pockets */
- for(const s of[1,-1]){
-  g+=seam(`M${pt(s,34,170)}Q${pt(s,30,220)} ${pt(s,33,268)}`,.22);
-  const px=op?30:22,x0=Math.min(X(s,px),X(s,H.hip-9)),wd=H.hip-9-px;
-  if(cut.house==='italian'&&!tux)g+=seam(`M${x0} 262h${wd}v24q-${wd/2} 10-${wd} 0z`,.45);
-  else if(tux)g+=seam(`M${x0} 270h${wd}`,.8,2.5);
-  else{g+=P(`M${x0} 265h${wd}v9h-${wd}z`,fill('jacket'));
-   if(cut.house==='british'&&s===-1)g+=P(`M${x0+2} 247h${wd-6}v7h-${wd-6}z`,fill('jacket'))}
- }
- /* sleeves */
- for(const s of[1,-1]){
-  g+=G(`M${pt(s,H.sx-17,103)}Q${pt(s,H.sx,cut.house==='british'?100:106)} ${pt(s,H.sx+3,H.sy+30)}L${pt(s,H.sx+29,330)}L${pt(s,H.sx+10,336)}L${pt(s,H.sx-12,190)}Q${pt(s,H.sx-14,140)} ${pt(s,H.sx-17,103)}Z`,fill('jacket',s*8));
-  for(let b=0;b<(cut.house==='american'?2:4);b++)g+=`<circle cx="${X(s,H.sx+24-b*.8)}" cy="${322-b*6}" r="1.8" fill="#111" stroke="#999" stroke-width=".5"/>`;}
- /* lapels */
- const W=H.lw,gy=H.gy;
- for(const s of[1,-1]){
-  const tip=op?`${pt(s,23,215)}`:`${pt(s,0,bp)}`;let d;
-  if(lapel==='shawl')d=`M${pt(s,16,92)}C${pt(s,20+W,115)} ${pt(s,14+W,165)} ${tip}`;
-  else if(lapel==='peak')d=`M${pt(s,16,92)}L${pt(s,13+W*.55,gy)}L${pt(s,22+W*1.05,gy-14)}L${pt(s,13+W,gy+9)}Q${pt(s,9+W*.8,(gy+bp)/2)} ${tip}`;
-  else d=`M${pt(s,16,92)}L${pt(s,16+W*.7,gy)}L${pt(s,11+W*.4,gy+7)}L${pt(s,13+W,gy+15)}Q${pt(s,8+W*.8,(gy+bp)/2)} ${tip}`;
-  d+=op?`Q${pt(s,19,140)} ${pt(s,16,92)}Z`:'Z';
-  g+=P(d,fill('jacket',s*-20))+`<path d="${d}" fill="${s===1?'#fff':'#000'}" fill-opacity=".07"/>`;
-  if(tux)g+=P(d,'#08080a','fill-opacity=".55" stroke="#fff" stroke-opacity=".3" stroke-width=".8"');
- }
- /* buttons */
- const B=(x,y)=>`<circle cx="${x}" cy="${y}" r="3.6" fill="#141414" stroke="#a5a5a5" stroke-width=".8"/>`;
- if(db){const rows={db41:[[16,252]],db42:[[16,230],[16,258]],db62:[[24,194],[17,220],[17,248]]}[cut.front];
-  if(cut.front==='db41')rows.unshift([22,226]);
-  for(const[d,y]of rows)for(const s of[1,-1])g+=B(X(s,op?d+14:d),y)}
- else for(let n=0;n<+cut.front;n++)g+=B(op?176:150,bp+5+n*(cut.front==='3'?25:24));
+ /* breast pocket and square, clear of the lapel */
+ const px=house==='italian'?-2:lapel==='peak'||db?4:0,P=s=>s.replace(/(\d+) (\d+)/g,(m,x,y)=>`${+x+px} ${y}`);
  g+='</g><g data-k="square">';
- /* breast pocket and square */
- g+=P('M177 176l8-12 6 8 6-9 4 11z',fill('square'));
- g+=cut.house==='italian'?seam('M175 179q13 1 28-5',.6,2):seam('M175 177h28',.6,2);
- return `<defs>${defs}</defs>${g}</g>`;
+ g+=piece(P('M250 224L252 217L271 214L272 222Z'),paint('square'),line(P('M252 220.5L271 217.5'),.3),.55);
+ g+='</g><g data-k="jacket">'+piece(P(house==='italian'?'M248 224Q262 226 275 216L277 224Q264 234 249 232Z':'M248 223L275 219L276 228L249 232Z'),jf,hi(P('M250 226L273 221'),3,.3),.75);
+ /* buttons */
+ const hole=y=>line(`M194 ${y}H205`,.65,1.8);
+ if(db){const rows={db41:[[30,324],[20,372]],db42:[[21,324],[21,368]],db62:[[31,280],[21,324],[21,368]]}[front];
+  for(const[d,y]of rows){g+=button(X(-1,look.open?d+12:d),y,5);if(!look.open)g+=button(X(1,d),y,5)}}
+ else{const rows={1:[345],2:[325,374],3:[276,325,374]}[front];
+  for(const y of rows){if(look.open)g+=button(X(-1,40),y,5)+line(`M${X(1,44)} ${y}h-8`,.6,1.6);else g+=(y<=B?hole(y):'')+button(200,y,5.2)}}
+ /* sleeves: their top edge continues the shoulder line */
+ for(const s of[1,-1]){
+  const sl=J(s,'M70,139Q95,145 105,171Q113,205 118,255L125,300Q130,328 129,355L131,441Q113,450 95,444L89,355Q82,325 80,285Q76,245 75,212Q80,172 70,139Z');
+  g+=cast(sl,.32)+piece(sl,jf,sh(J(s,'M79,190Q80,260 85,300L94,360L99,448'),18,.4)+sh(J(s,'M112,180L123,300L127,370L130,445'),12,.26)+hi(J(s,'M94,162Q102,235 107,300L113,436'),18,.2)
+    +crease(J(s,'M83,296Q99,311 122,303'),.3)+crease(J(s,'M88,323Q101,316 118,327'),.2)+crease(J(s,'M91,341L110,335'),.18)+crease(J(s,'M78,162Q86,174 88,190'),.22)+line(J(s,'M98,176Q103,260 116,348L120,440'),.2),.8);
+  for(let b=0;b<(house==='american'?2:4);b++)g+=button(X(s,123.5+H.hip-b*.3),430-b*8.5,2.6);
+ }
+ g+='</g>';
+ return `<defs>${defs}</defs>${g}`;
 }
+
 const cutName=c=>`${HOUSES[c.house][0]}, ${FRONTS[c.front].toLowerCase()}, ${LAPELS[c.lapel].toLowerCase()} lapel`;
 const itemName=(k,v,cut)=>`${v.c}${v.t==='Solid'?'':' '+v.t.toLowerCase()} ${PIECES[k].toLowerCase()}${k==='jacket'?' ('+cutName(cut)+')':''}`;
-const sig=l=>l.mode+l.open+JSON.stringify(cutOf(l))+MODES[l.mode][1].map(k=>k+l.w[k].c+l.w[k].t).join();
+const worn=l=>MODES[l.mode][1].filter(k=>!(k==='belt'&&l.nobelt));
+const sig=l=>l.mode+l.open+!!l.nobelt+JSON.stringify(cutOf(l))+worn(l).map(k=>k+l.w[k].c+l.w[k].t).join();
 const clone=o=>JSON.parse(JSON.stringify(o));
 
 function el(tag,props={},...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
@@ -241,7 +313,8 @@ function renderCut(){
   el('p',{className:'mute',textContent:HOUSES[cut.house][1]}),
   line('Front',Object.entries(FRONTS),cut.front,k=>{cut.front=k;if(!lapelsFor(c.mode,k).includes(cut.lapel))cut.lapel='peak'}),
   line('Lapel',lapelsFor(c.mode,cut.front).map(k=>[k,LAPELS[k]]),cut.lapel,k=>cut.lapel=k),
-  line('Jacket',[[false,'Buttoned'],[true,'Open']],!!c.open,k=>c.open=k));
+  line('Jacket',[[false,'Buttoned'],[true,'Open']],!!c.open,k=>c.open=k),
+  ...(c.mode==='tux'?[]:[line('Belt',[[false,'Worn'],[true,'None']],!!c.nobelt,k=>c.nobelt=k)]));
 }
 function renderZoom(){
  const k=MODES[S.cur.mode][1].includes(open)?open:'jacket',v=S.cur.w[k];
@@ -267,12 +340,12 @@ function renderLooks(){
  if(!S.looks.length){L.replaceChildren(el('div',{},el('p',{className:'mute',textContent:'No saved looks yet. Save one above, or try three examples.'}),btn('Add example looks',null,()=>{
    const mk=(name,mode,o)=>({name,mode,cut:mode==='tux'?{house:'british',front:'1',lapel:'shawl'}:{...CUT},open:false,w:{...fresh().w,...o}});
    S.looks.push(mk('Office navy (example)','two',{}),mk('Grey three-piece (example)','three',{jacket:p('Grey','Glen check'),waistcoat:p('Grey','Glen check'),trousers:p('Grey','Glen check'),shirt:p('Light blue'),tie:p('Navy')}),mk('Black tie (example)','tux',{jacket:p('Black'),trousers:p('Black'),shoes:p('Black')}));update()})));return}
- L.replaceChildren(...S.looks.map((l,i)=>{const s=el('div',{className:'card look'});s.innerHTML=`<svg viewBox="0 0 300 600" aria-hidden="true">${draw(l,'s'+i)}</svg>`;
-  s.append(el('strong',{textContent:l.name}),el('div',{className:'row'},btn('Wear',null,()=>{S.cur={mode:l.mode,cut:clone(l.cut),open:!!l.open,w:clone(l.w)};update();$('fig').scrollIntoView({block:'nearest'})}),btn('Delete',null,()=>{S.looks.splice(i,1);update()})));return s}));
+ L.replaceChildren(...S.looks.map((l,i)=>{const s=el('div',{className:'card look'});s.innerHTML=`<svg viewBox="40 20 320 860" aria-hidden="true">${draw(l,'s'+i)}</svg>`;
+  s.append(el('strong',{textContent:l.name}),el('div',{className:'row'},btn('Wear',null,()=>{S.cur={mode:l.mode,cut:clone(l.cut),open:!!l.open,nobelt:!!l.nobelt,w:clone(l.w)};update();$('fig').scrollIntoView({block:'nearest'})}),btn('Delete',null,()=>{S.looks.splice(i,1);update()})));return s}));
 }
 function renderItems(){
  const m=new Map();
- for(const l of S.looks)for(const k of MODES[l.mode][1]){const cut=cutOf(l),ck=Object.values({...CUT,...cut}).join('-');const id=k+'|'+l.w[k].c+'|'+l.w[k].t+(k==='jacket'&&ck!==Object.values(CUT).join('-')?'|'+ck:'');const e=m.get(id)||{id,k,cut,v:l.w[k],n:0,in:[]};e.n++;e.in.push(l.name);m.set(id,e)}
+ for(const l of S.looks)for(const k of worn(l)){const cut=cutOf(l),ck=Object.values({...CUT,...cut}).join('-');const id=k+'|'+l.w[k].c+'|'+l.w[k].t+(k==='jacket'&&ck!==Object.values(CUT).join('-')?'|'+ck:'');const e=m.get(id)||{id,k,cut,v:l.w[k],n:0,in:[]};e.n++;e.in.push(l.name);m.set(id,e)}
  const all=[...m.values()].sort((a,b)=>(!!S.owned[a.id])-(!!S.owned[b.id])||b.n-a.n);
  if(!all.length){$('items').replaceChildren(el('div',{className:'mute',textContent:'Save a look and every item in it shows up here, ranked by how many looks use it.'}));return}
  $('items').replaceChildren(el('p',{className:'mute',textContent:'Items you still need come first, most used at the top. Mark what you already own.'}),...all.map(e=>{
@@ -286,7 +359,7 @@ $('save').onclick=()=>{
  if(dup){$('msg').textContent=`Already saved as "${dup.name}".`;return}
  let n=S.looks.length+1;while(S.looks.some(l=>l.name==='Look '+n))n++;
  const name=$('name').value.trim()||'Look '+n;
- S.looks.push({name,mode:S.cur.mode,cut:clone(S.cur.cut),open:S.cur.open,w:clone(S.cur.w)});$('name').value='';update();$('msg').textContent=`Saved "${name}".`};
+ S.looks.push({name,mode:S.cur.mode,cut:clone(S.cur.cut),open:S.cur.open,nobelt:!!S.cur.nobelt,w:clone(S.cur.w)});$('name').value='';update();$('msg').textContent=`Saved "${name}".`};
 update();
 </script>
 </body>

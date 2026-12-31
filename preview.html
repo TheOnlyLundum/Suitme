@@ -38,30 +38,33 @@ function figure(look,uid){
  const cast=(d,o=.35)=>`<path d="${d}" fill="#000" fill-opacity="${o}" filter="url(#${uid}b)" transform="translate(0 5)"/>`;
  const button=(x,y,r=4.6)=>`<circle cx="${x+1}" cy="${y+1.6}" r="${r}" fill="#000" opacity=".35"/><circle cx="${x}" cy="${y}" r="${r}" fill="#23201e"/><circle cx="${x-1.2}" cy="${y-1.4}" r="${r*.35}" fill="#fff" opacity=".45"/>`;
  const vest=!!look.waistcoat;
- let g=`<ellipse cx="200" cy="854" rx="125" ry="10" fill="#000" opacity=".22" filter="url(#${uid}b)"/>`;
+ let g=`<ellipse cx="200" cy="856" rx="130" ry="11" fill="#000" opacity=".14" filter="url(#${uid}b)"/>`;
 
  /* dress-form neck and knob */
  g+=piece('M184 74Q200 68 216 74L219 130H181Z','#d9b48f',sh('M186 74L184 130',10,.35)+hi('M208 76V125',7,.35));
  g+='<ellipse cx="200" cy="74" rx="17" ry="5" fill="#3b2a1e"/><rect x="196" y="55" width="8" height="17" fill="#3b2a1e"/><circle cx="200" cy="48" r="13" fill="#2b1e16"/><circle cx="195.500" cy="43.500" r="3.500" fill="#fff" opacity=".4"/>';
 
  /* shoes */
- g+='<g data-k="shoes" transform="translate(0 -28)">';
+ g+='<g data-k="shoes">';
  for(const s of[1,-1]){
-  const d=M(s,'M30,806L60,806C61,822 68,836 76,850C83,862 88,874 83,880C77,886 64,878 52,866C40,855 30,844 28,832C26,822 27,814 30,806Z');
-  let i=sh(M(s,'M28,815C27,838 42,856 76,881'),12,.45)+sh(M(s,'M32,826L60,824'),18,.5)+hi(M(s,'M62,848Q73,862 80,875'),7,.45)+hi(M(s,'M40,834Q46,848 56,858'),5,.2)
-   +line(M(s,'M37,822Q36,840 52,852Q62,840 61,822'),.75,1.1)+line(M(s,'M63,871Q68,860 82,861'),.7,1.1);
-  for(const[x,y]of[[40,833],[43,839],[46,845]])i+=line(M(s,`M${x},${y}L${x+13},${y-6}`),.85,1.5);
-  for(const[x,y]of[[65,866],[69,862],[73,860],[78,859],[40,850],[45,853],[50,856]])i+=`<circle cx="${X(s,x)}" cy="${y}" r=".9" fill="#000" opacity=".6"/>`;
-  g+=piece(d,paint('shoes'),i,.9)+`<path d="${M(s,'M29,830C31,844 41,856 52,866C64,878 77,886 83,880C85,877 85,873 83,869')}" fill="none" stroke="#120d0b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const sole=M(s,'M29,838C32,848 47,848 59,854C71,862 89,866 95,860');
+  g+=`<path d="${sole}" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="9" stroke-linecap="round" filter="url(#${uid}s)" transform="translate(0 4)"/>`;
+  g+=`<path d="${M(s,'M30,840L44,848L43,857L31,850Z')}" fill="#120d0b"/>`;
+  const d=M(s,'M31,806L67,806C69,818 75,828 83,838C92,848 101,856 95,860C89,866 71,862 59,854C47,848 32,848 29,838C27,828 28,816 31,806Z');
+  let i=sh(M(s,'M29,815C28,838 45,846 70,862'),12,.42)+sh(M(s,'M34,822L68,822'),16,.5)+hi(M(s,'M66,838Q78,850 90,857'),6,.45)+hi(M(s,'M40,828Q42,838 52,846'),5,.2)
+   +line(M(s,'M43,818Q42,838 57,845Q67,838 65,818'),.75,1.1)+line(M(s,'M68,857Q71,845 85,842'),.75,1.1);
+  for(const y of[827,833,839])i+=line(M(s,`M46,${y}L61,${y-3}`),.85,1.5);
+  for(const[x,y]of[[70,852],[74,848],[79,845],[84,844]])i+=`<circle cx="${X(s,x)}" cy="${y}" r=".9" fill="#000" opacity=".6"/>`;
+  g+=piece(d,paint('shoes'),i,.9)+`<path d="${sole}" fill="none" stroke="#120d0b" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"/>`;
  }
  g+='</g>';
 
  /* trousers */
- g+='<g data-k="trousers" transform="matrix(1 0 0 .93 0 32)">';
- const tr='M138 348H262Q276 392 274 440L268 560L262 700L262 826Q243 838 221 830L214 700L207 560L201 462Q200 456 199 462L193 560L186 700L179 830Q157 838 138 826L138 700L132 560L126 440Q124 392 138 348Z';
- let ti=sh('M126 420L132 560L138 700L138 830',24,.45)+sh('M274 420L268 560L262 700L262 830',24,.45)+sh('M202 470L207 560L214 700L221 832',14,.26)+sh('M198 470L193 560L186 700L179 832',14,.26);
- for(const s of[1,-1])ti+=hi(M(s,'M33,470L38,600L40,800'),22,.15)+line(M(s,'M32,392L38,600L40,810'),.3,1.2)+hi(M(s,'M34.500,420L40,600L42,805'),1.500,.3)
-  +crease(M(s,'M5,454Q20,442 38,436'),.22)+crease(M(s,'M16,792Q34,802 52,788'),.5)+crease(M(s,'M18,810Q34,818 50,810'),.35)+crease(M(s,'M18,622Q30,630 44,624'),.25);
+ g+='<g data-k="trousers" transform="matrix(1 0 0 .963 0 21)">';
+ const tr='M138 348H262Q276 392 274 440L271 560L270 700L272 826Q253 838 230 830L219 700L209 560L201 462Q200 456 199 462L191 560L181 700L170 830Q147 838 128 826L130 700L129 560L126 440Q124 392 138 348Z';
+ let ti=sh('M126 420L129 560L130 700L128 830',24,.45)+sh('M274 420L271 560L270 700L272 830',24,.45)+sh('M202 470L209 560L219 700L230 832',14,.26)+sh('M198 470L191 560L181 700L170 832',14,.26);
+ for(const s of[1,-1])ti+=hi(M(s,'M33,470L40,600L49,800'),22,.15)+line(M(s,'M32,392L40,600L50,812'),.3,1.2)+hi(M(s,'M34.500,420L42.500,600L52,808'),1.500,.3)
+  +crease(M(s,'M5,454Q20,442 38,436'),.22)+crease(M(s,'M26,790Q44,802 64,787'),.5)+crease(M(s,'M28,810Q45,819 62,809'),.35)+crease(M(s,'M23,622Q35,630 50,623'),.25);
  ti+=line('M200 372V440Q200 452 192 458',.5)+line('M138 372H262',.45);
  for(const s of[1,-1])ti+=line(M(s,'M38,373Q48,395 60,404'),.5,1.2);
  g+=piece(tr,paint('trousers'),ti)+'</g>';
@@ -104,7 +107,7 @@ function figure(look,uid){
  /* jacket */
  g+='<g data-k="jacket">';
  const jf=paint('jacket');
- const panel=s=>M(s,'M21,117Q42,132 74,140Q99,147 104,167L87,205Q73,260 74,305Q74,335 79,362Q86,405 86,456'+(look.open?'Q64,467 36,462L32,352Q30,250 32,170L23,156Z':(s===1?'Q66,471 42,465Q22,420 13,362Q7,341 -8,331L-8,322':'Q66,470 34,465Q-4,430 -8,368L-8,322')+'L0,314Q17,252 23,156Z'));
+ const panel=s=>M(s,'M21,117Q42,132 74,140Q99,147 104,167L87,205Q73,260 74,305Q74,335 79,362Q86,405 86,456'+(look.open?'Q64,467 36,462L32,352Q30,250 32,170L23,156Z':(s===1?'Q66,471 44,465Q19,420 9.500,360Q3,334 -7,323':'Q66,470 34,465Q-8,424 -12,364L-10,323')+'Q-8,318 0,314Q17,252 23,156Z'));
  const panels=[1,-1].map(panel);
  g+=cast(panels.join(' '),.3);
  for(const s of[-1,1]){
@@ -127,7 +130,7 @@ function figure(look,uid){
  g+='</g><g data-k="jacket">'+piece('M248 223L275 219L276 228L249 232Z',jf,hi('M250 225L273 221',3,.3),.75);
  /* two buttons on the wearer's right front; only the top one is done up */
  if(look.open){for(const y of[325,357])g+=button(X(-1,40),y,5)+line(`M${X(1,44)} ${y}h-8`,.6,1.6)}
- else g+=line('M194 325H205',.65,1.8)+button(200,325,5.2)+button(200,358,5.2)+line(`M${X(1,17)} 357l8 -1`,.65,1.8);
+ else g+=line('M194 325H205',.65,1.8)+button(200,325,5.2)+button(200,357,5.2);
  /* sleeves: their top edge continues the shoulder line */
  for(const s of[1,-1]){
   const sl=M(s,'M70,139Q95,145 105,171Q113,205 118,255L125,300Q130,328 129,355L131,441Q113,450 95,444L89,355Q82,325 80,285Q76,245 75,212Q80,172 70,139Z');

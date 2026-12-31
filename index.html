@@ -141,24 +141,29 @@ function draw(look,uid){
  const J=(s,str)=>str.replace(/(-?[\d.]+),(-?[\d.]+)/g,(m,d,y)=>{d=+d;y=+y;const o=ease((d-30)/40);d+=extra(y)*o;if(y<175)y+=H.lift*o;else if(y>400)y=400+(y-400)*H.len;return `${+X(s,d).toFixed(1)} ${+y.toFixed(1)}`});
  /* trouser legs are widened or narrowed around their own centre line */
  const leg=str=>str.replace(/(-?[\d.]+),(-?[\d.]+)/g,(m,x,y)=>{x=+x;y=+y;const d=Math.abs(x-200),c=36+13*ease((y-460)/370),k=1+(H.leg-1)*ease((y-440)/340);return `${d<3?x:+(200+Math.sign(x-200)*(c+(d-c)*k)).toFixed(1)},${y}`});
- let g=`<ellipse cx="200" cy="856" rx="130" ry="11" fill="#000" opacity=".14" filter="url(#${uid}b)"/>`;
+ let g=`<ellipse cx="200" cy="868" rx="120" ry="11" fill="#000" opacity=".14" filter="url(#${uid}b)"/>`;
 
  /* dress-form neck and knob */
  g+=piece('M184 74Q200 68 216 74L219 130H181Z','#d9b48f',sh('M186 74L184 130',10,.35)+hi('M208 76V125',7,.35));
  g+='<ellipse cx="200" cy="74" rx="17" ry="5" fill="#3b2a1e"/><rect x="196" y="55" width="8" height="17" fill="#3b2a1e"/><circle cx="200" cy="48" r="13" fill="#2b1e16"/><circle cx="195.500" cy="43.500" r="3.500" fill="#fff" opacity=".4"/>';
 
- /* shoes */
+ /* shoes: seen from the front and a little above, toes turned slightly out; x<0 is the inner side */
  g+='<g data-k="shoes">';
  for(const s of[1,-1]){
-  const sole=M(s,'M29,838C32,848 47,848 59,854C71,862 89,866 95,860');
-  g+=`<path d="${sole}" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="9" stroke-linecap="round" filter="url(#${uid}s)" transform="translate(0 4)"/>`;
-  g+=`<path d="${M(s,'M30,840L44,848L43,857L31,850Z')}" fill="#120d0b"/>`;
-  const d=M(s,'M31,806L67,806C69,818 75,828 83,838C92,848 101,856 95,860C89,866 71,862 59,854C47,848 32,848 29,838C27,828 28,816 31,806Z');
-  let i=sh(M(s,'M29,815C28,838 45,846 70,862'),12,.42)+sh(M(s,'M34,822L68,822'),16,.5)+hi(M(s,'M66,838Q78,850 90,857'),6,.45)+hi(M(s,'M40,828Q42,838 52,846'),5,.2)
-   +line(M(s,'M43,818Q42,838 57,845Q67,838 65,818'),.75,1.1)+line(M(s,'M68,857Q71,845 85,842'),.75,1.1);
-  for(const y of[827,833,839])i+=line(M(s,`M46,${y}L61,${y-3}`),.85,1.5);
-  for(const[x,y]of[[70,852],[74,848],[79,845],[84,844]])i+=`<circle cx="${X(s,x)}" cy="${y}" r=".9" fill="#000" opacity=".6"/>`;
-  g+=piece(d,paint('shoes'),i,.9)+`<path d="${sole}" fill="none" stroke="#120d0b" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const d='M-15,0L15,0C15,14 18,25 21,37C24,50 17,63 6,69Q2,72 -3,69C-13,65 -19,57 -19,46C-19,32 -15,16 -15,0Z';
+  g+=`<g transform="translate(${200+s*49} 800) rotate(${-15*s}) scale(${s} 1.1)">`;
+  g+=`<ellipse cx="2" cy="65" rx="21" ry="7" fill="#000" opacity=".4" filter="url(#${uid}s)"/>`;
+  /* heel: only a thin upright face shows behind the inner side */
+  g+='<path d="M-17,36L-21.500,38L-21,52L-16,54Z" fill="#140e0c"/>';
+  let i=sh('M-19,20C-22,44 -14,62 2,70',11,.5)+sh('M19,20C24,44 18,60 8,68',8,.3)+sh('M-14,19L14,19',12,.55)
+   +hi('M-3,58Q4,62 10,58',7,.4)+hi('M11,30Q17,40 16,48',5,.22)
+   +'<path d="M-4,8L4,8L3.500,38Q0,40 -3.500,38Z" fill="#000" opacity=".3"/>'
+   +line('M-10,10C-11,27 -8,37 -4,42M10,10C11,27 8,37 4,42',.8,1.2)+hi('M-11.500,12C-12,27 -9,36 -6,41',1.200,.3)
+   +line('M-18.500,47Q1,41 21,46',.7,1.1);
+  for(const y of[24,30,36])i+=line(`M-6,${y}Q0,${y+2} 6,${y}`,.9,1.8)+hi(`M-5,${y-1}Q0,${y+1} 5,${y-1}`,1,.4);
+  g+=piece(d,paint('shoes'),i,.9);
+  /* sole edge and welt around the toe */
+  g+='<path d="M-19,46C-19,57 -14,66 -3,69Q2,71 6,69C17,63 24,50 21,37" fill="none" stroke="#140e0c" stroke-width="2.600" stroke-linecap="round"/></g>';
  }
  g+='</g>';
 

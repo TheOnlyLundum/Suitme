@@ -138,7 +138,7 @@ function shoe(base,s,uid){
   let n=[e[1]*g[2]-e[2]*g[1],e[2]*g[0]-e[0]*g[2],e[0]*g[1]-e[1]*g[0]];const len=Math.hypot(...n)||1,mid=[0,1,2].map(i=>(A[i]+B[i]+C[i]+D[i])/4);
   const out=n.reduce((q,v,i)=>q+v*(mid[i]-inside[i]),0)<0?-1:1;n=n.map(v=>v*out/len);
   if(n[1]*sp+n[2]*cp<-.12)return;
-  faces.push({z:depth(mid),d:'M'+pts.map(q=>scr(q).join(' ')).join('L')+'Z',c:paint(col,n,gloss)})};
+  faces.push({z:depth(mid),p:pts.map(scr),d:'M'+pts.map(q=>scr(q).join(' ')).join('L')+'Z',c:paint(col,n,gloss)})};
  const U=[...new Set([...Array(38)].map((_,i)=>-20+i*2.5).concat(-5,-4.9,73))].filter(u=>u<=73).sort((a,b)=>a-b);
  const A=[...Array(19)].map((_,i)=>i*10);
  for(let i=1;i<U.length;i++){const u=U[i-1],v=U[i],m=(u+v)/2,core=world(m,0,(along(FEATHER,m)+along(TOP,m))/2);
@@ -148,13 +148,22 @@ function shoe(base,s,uid){
  /* front of the heel block, seen under the arch, and the heel's back */
  for(const[u,low,into]of[[-5,0,-12],[-20,1,-10]]){const w=along(WIDE,u)*1.05,top=low?along(FEATHER,u):5.5;
   face([world(u,-w,low),world(u,w,low),world(u,w,top),world(u,-w,top)],world(into,0,4),[30,21,18],0)}
- /* close the rounded end of the toe */
- {const u=73,w=along(WIDE,u),hi=along(TOP,u),mid=along(FEATHER,u),lo=along(SOLE,u),in_=world(66,0,8);
-  face([world(u,-w,mid),world(u,w,mid),world(u+1,w*.5,hi),world(u+1,-w*.5,hi)],in_,rgb,.28);face([world(u,-w,lo),world(u,w,lo),world(u,w,mid),world(u,-w,mid)],in_,[34,24,21],.1)}
+ /* close the rounded end of the toe: the whole last cross-section as one piece */
+ {const ring=A.map(a=>skin(73,a)),pts=ring.map(scr),mid=world(73,0,along(FEATHER,73)+1);
+  faces.push({z:depth(mid)+.5,p:pts,d:'M'+pts.map(q=>q.join(' ')).join('L')+'Z',c:paint(rgb,[sy*.8,.55,cy*.8],.2)});
+  const u=73,w=along(WIDE,u)*1.05;face([world(u,-w,along(SOLE,u)),world(u,w,along(SOLE,u)),world(u,w,along(FEATHER,u)),world(u,-w,along(FEATHER,u))],world(66,0,5),[34,24,21],.1)}
  faces.sort((a,b)=>a.z-b.z);
- const path=(pts,col,o,w)=>`<path d="M${pts.map(q=>scr(q).join(' ')).join('L')}" fill="none" stroke="${col}" stroke-opacity="${o}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+ /* a detail point is hidden when a nearer face covers it, or when its patch of leather faces away */
+ const inPoly=([x,y],p)=>p.reduce((odd,[a,b],i)=>{const[c,d]=p[(i+p.length-1)%p.length];return(b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a?!odd:odd},false);
+ const covered=q=>{const at=scr(q),z=depth(q)+1.6;return faces.some(f=>f.z>z&&inPoly(at,f.p))};
+ const away=(u,a)=>{const P=skin(u,a),U1=skin(u+.6,a),U0=skin(u-.6,a),A1=skin(u,Math.min(180,a+4)),A0=skin(u,Math.max(0,a-4)),e=[0,1,2].map(i=>U1[i]-U0[i]),g=[0,1,2].map(i=>A1[i]-A0[i]),mid=world(u,0,(along(FEATHER,u)+along(TOP,u))/2);
+  let n=[e[1]*g[2]-e[2]*g[1],e[2]*g[0]-e[0]*g[2],e[0]*g[1]-e[1]*g[0]];if(n.reduce((t,v,i)=>t+v*(P[i]-mid[i]),0)<0)n=n.map(v=>-v);
+  return (n[1]*sp+n[2]*cp)<.12*(Math.hypot(...n)||1)};
+ /* draw only the visible stretches of a line */
+ const path=(pts,col,o,w,hide)=>{const runs=[[]];pts.forEach((q,i)=>{if((hide&&hide[i])||covered(q))runs.push([]);else runs[runs.length-1].push(q)});
+  return runs.filter(t=>t.length>1).map(t=>`<path d="M${t.map(q=>scr(q).join(' ')).join('L')}" fill="none" stroke="${col}" stroke-opacity="${o}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')};
  /* seams follow the surface: points are [u, a] */
- const seam=(pts,o=.55,w=.9,col='#000')=>{const q=[];for(let i=1;i<pts.length;i++)for(let k=0;k<=6;k++){const t=k/6;q.push(skin(pts[i-1][0]+(pts[i][0]-pts[i-1][0])*t,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*t))}return path(q,col,o,w)};
+ const seam=(pts,o=.55,w=.9,col='#000')=>{const q=[],hide=[];for(let i=1;i<pts.length;i++)for(let k=0;k<=10;k++){const t=k/10,u=pts[i-1][0]+(pts[i][0]-pts[i-1][0])*t,a=pts[i-1][1]+(pts[i][1]-pts[i-1][1])*t;q.push(skin(u,a));hide.push(away(u,a))}return path(q,col,o,w,hide)};
  /* shadow where heel and forefoot meet the floor */
  const floor=(u0,u1)=>{const q=[];for(const side of[-1,1]){const t=[];for(let k=0;k<=6;k++){const u=u0+(u1-u0)*k/6;t.push(scr(world(u,side*along(WIDE,u)*1.1,-1)))}q.push(...(side<0?t:t.reverse()))}
   return `<path d="M${q.map(x=>x.join(' ')).join('L')}Z" fill="#000" opacity=".45" filter="url(#${uid}s)"/>`};
@@ -166,7 +175,7 @@ function shoe(base,s,uid){
  for(const a of[1,0]){const m=v=>a?180-v:v;g+=seam([[2,m(78)],[9,m(50)],[20,m(32)],[35,m(27)],[39,m(52)]],a?.6:.3,.9)}
  g+=seam([[-13,180],[-11,150],[-10,115]],.5,.9);
  for(const u of[18,23.5,29])g+=seam([[u,62],[u+2,90],[u,118]],.9,1.7,'#140d0b')+seam([[u-.8,68],[u+1,90],[u-.8,112]],.3,.7,'#fff');
- for(const side of[1,-1])g+=path(U.map(u=>world(u,side*along(WIDE,u)*1.07,along(FEATHER,u))),'#a5826a',side<0?.6:.2,.7);
+ for(const side of[1,-1])g+=path(U.flatMap((u,i)=>i?[.33,.67,1].map(t=>{const x=U[i-1]+(u-U[i-1])*t;return world(x,side*along(WIDE,x)*1.07,along(FEATHER,x))}):[]),'#a5826a',.5,.7);
  return g;
 }
 
